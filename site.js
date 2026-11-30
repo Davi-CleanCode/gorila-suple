@@ -16,6 +16,20 @@
     document.querySelectorAll('.rv,.rvs,.rvx').forEach(function (el) { el.classList.add('on'); });
   }
 
+
+  // Mobile menu
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-menu]');
+    if (b) {
+      var h = b.closest('header'); var open = h.classList.toggle('open');
+      b.setAttribute('aria-expanded', open ? 'true' : 'false');
+      b.setAttribute('aria-label', open ? 'Fechar menu' : 'Abrir menu');
+      return;
+    }
+    var link = e.target.closest && e.target.closest('header.open .nav a');
+    if (link) { var hh = link.closest('header'); hh.classList.remove('open'); var bb = hh.querySelector('[data-menu]'); if (bb) bb.setAttribute('aria-expanded', 'false'); }
+  });
+
   // LGPD consent: only essential storage until the visitor opts in
   var KEY = 'gorila-consent-v1';
   function read() { try { return JSON.parse(localStorage.getItem(KEY)); } catch (e) { return null; } }
