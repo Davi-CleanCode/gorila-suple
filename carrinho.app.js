@@ -17,8 +17,8 @@ class Component extends DCLogic {
       items: s.items.map((i) => ({ brand: i.brand, name: i.name, qty: i.qty, unit: brl(i.price), total: brl(i.price * i.qty),
         inc: () => this.setQty(i.id, 1), dec: () => this.setQty(i.id, -1),
         remove: () => this.setState({ items: s.items.filter((x) => x.id !== i.id) }) })),
-      showUpsell: !s.items.some((i) => i.id === 'bar'),
-      addBar: () => this.setState({ items: s.items.concat([{ id: 'bar', brand: 'Integralmédica', name: 'Protein Crisp Bar 45g', price: 11.9, qty: 1 }]) }),
+      showUpsell: !s.items.some((i) => i.id === 'pre'),
+      addBar: () => this.setState({ items: s.items.concat([{ id: 'pre', brand: 'Darkness', name: 'Pré-treino Évora PW 300g', price: 119.9, qty: 1 }]) }),
       subtotal: brl(sub),
       total: brl(sub),
       payments: pays.map((p, i) => ({ label: p.label, note: p.note, on: s.pay === i, border: s.pay === i ? '#D30310' : 'rgba(241,234,220,.2)', bg: s.pay === i ? 'rgba(211,3,16,.15)' : 'transparent', pick: () => this.setState({ pay: i }) }))

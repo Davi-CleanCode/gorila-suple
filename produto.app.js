@@ -1,14 +1,14 @@
 var DCLogic = GorilaRuntime.DCLogic;
 
 class Component extends DCLogic {
-  constructor(p) { super(p); this.state = { qty: 1, thumb: 0, tab: 0, pairs: { whey: true, bar: false } }; }
+  constructor(p) { super(p); this.state = { qty: 1, thumb: 0, tab: 0, pairs: { whey: true, pre: false } }; }
   renderVals() {
     const s = this.state;
     const brl = (v) => 'R$ ' + v.toFixed(2).replace('.', ',');
     const base = 59.9;
     const pairsData = [
       { id: 'whey', name: 'Whey 100% Pure 900g', why: 'Proteína para a recuperação', price: 149.9 },
-      { id: 'bar', name: 'Protein Crisp Bar 45g', why: 'Lanche proteico prático', price: 11.9 }
+      { id: 'pre', name: 'Pré-treino Évora PW 300g', why: 'Energia para treinos intensos', price: 119.9 }
     ];
     let combo = base;
     const pairs = [{ name: 'Creatina Hardcore 300g', why: 'Este produto', priceLabel: brl(base), on: true, mark: '✓', box: '#D30310', border: '#D30310', bg: 'rgba(211,3,16,.12)', toggle: () => {} }].concat(pairsData.map((p) => {
