@@ -32,7 +32,7 @@ a{color:inherit;text-decoration:none}
 .float{animation:fl 6s ease-in-out infinite}
 .mq{display:flex;gap:56px;width:max-content;animation:mq 32s linear infinite}
 .nav a{position:relative}.nav a:after{content:"";position:absolute;left:0;right:0;bottom:-6px;height:2px;background:#D30310;transform:scaleX(0);transition:transform .25s}.nav a:hover:after{transform:scaleX(1)}
-@media (max-width:760px){.mbtn{display:flex!important}header .nav{display:none!important}header.open .nav{display:flex!important;flex-direction:column;order:3;width:100%;gap:0!important;padding:4px 0 12px}header.open .nav a{padding:14px 4px;border-top:1px solid rgba(241,234,220,.12);font-size:17px}header.open .nav a:after{display:none}.hide-sm{display:none!important}}
+@media (max-width:760px){.mbtn{display:flex!important}.goal{min-height:170px!important;flex:1 1 calc(50% - 8px)!important;padding:18px!important}.goal .gname{font-size:20px!important}.goal .gdesc{display:none!important}.goal .gpill{padding:8px 12px!important;font-size:13px!important;margin-top:12px!important}.pcard{flex:1 1 calc(50% - 8px)!important;max-width:calc(50% - 8px)!important;padding:10px!important;gap:8px!important;border-radius:18px!important}.pcard h3{font-size:14px!important}.pcard .pdesc{font-size:12px!important}.pcard .prow{flex-wrap:wrap!important;gap:8px!important}.pcard .prow button{width:100%}.tile{min-height:300px!important}header .nav{display:none!important}header.open .nav{display:flex!important;flex-direction:column;order:3;width:100%;gap:0!important;padding:4px 0 12px}header.open .nav a{padding:14px 4px;border-top:1px solid rgba(241,234,220,.12);font-size:17px}header.open .nav a:after{display:none}.hide-sm{display:none!important}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 .hydrated .in{animation:none}
 @supports not (animation-timeline: view()){.js .rv,.js .rvs,.js .rvx{opacity:0;translate:0 28px;transition:opacity .8s ease,translate .8s ease}.js .rvx{translate:-40px 0}.js .rv.on,.js .rvs.on,.js .rvx.on{opacity:1;translate:none}}
@@ -81,39 +81,39 @@ img{max-width:100%}
 <h2 class="rv" style="margin: 0 0 28px; font-weight: 800; font-size: clamp(32px,3.6vw,48px); text-transform: uppercase; line-height: 1">A coleção</h2>
 <div style="display: flex; flex-wrap: wrap; gap: 16px">
 
-<article class="card rvs" style="flex: 1 1 220px; min-width: 0; background: #FFFFFF; border-radius: 24px; padding: 14px; display: flex; flex-direction: column; gap: 12px">
+<article class="card rvs pcard" style="flex: 1 1 220px; min-width: 0; background: #FFFFFF; border-radius: 24px; padding: 14px; display: flex; flex-direction: column; gap: 12px">
 <div class="zoom" style="aspect-ratio: 1/1; border-radius: 16px; background: #1A0508"><img src="assets/camiseta-oversized.jpg" alt="Camiseta Oversized Gorila Suple" style="width: 100%; height: 100%; object-fit: contain; display: block"></div>
 <span style="align-self: flex-start; padding: 4px 10px; border-radius: 12px; background: #ECE5D8; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #42121A">Em breve</span>
 <h3 style="margin: 0; font-size: 17px; font-weight: 700">Camiseta Oversized</h3>
-<span style="font-size: 14px; color: #6A5F53">Algodão pesado, logo nas costas</span>
+<span class="pdesc" style="font-size: 14px; color: #6A5F53">Algodão pesado, logo nas costas</span>
 </article>
 
-<article class="card rvs" style="flex: 1 1 220px; min-width: 0; background: #FFFFFF; border-radius: 24px; padding: 14px; display: flex; flex-direction: column; gap: 12px">
+<article class="card rvs pcard" style="flex: 1 1 220px; min-width: 0; background: #FFFFFF; border-radius: 24px; padding: 14px; display: flex; flex-direction: column; gap: 12px">
 <div class="zoom" style="aspect-ratio: 1/1; border-radius: 16px; background: #1A0508"><img src="assets/moletom.jpg" alt="Moletom com capuz Gorila Suple" style="width: 100%; height: 100%; object-fit: contain; display: block"></div>
 <span style="align-self: flex-start; padding: 4px 10px; border-radius: 12px; background: #ECE5D8; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #42121A">Em breve</span>
 <h3 style="margin: 0; font-size: 17px; font-weight: 700">Moletom com capuz</h3>
-<span style="font-size: 14px; color: #6A5F53">Faixas vermelhas e gorila no peito</span>
+<span class="pdesc" style="font-size: 14px; color: #6A5F53">Faixas vermelhas e gorila no peito</span>
 </article>
 
-<article class="card rvs" style="flex: 1 1 220px; min-width: 0; background: #FFFFFF; border-radius: 24px; padding: 14px; display: flex; flex-direction: column; gap: 12px">
+<article class="card rvs pcard" style="flex: 1 1 220px; min-width: 0; background: #FFFFFF; border-radius: 24px; padding: 14px; display: flex; flex-direction: column; gap: 12px">
 <div class="zoom" style="aspect-ratio: 1/1; border-radius: 16px; background: #1A0508"><img src="assets/compressao.jpg" alt="Camisa de compressão Gorila Suple" style="width: 100%; height: 100%; object-fit: contain; display: block"></div>
 <span style="align-self: flex-start; padding: 4px 10px; border-radius: 12px; background: #ECE5D8; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #42121A">Em breve</span>
 <h3 style="margin: 0; font-size: 17px; font-weight: 700">Camisa de compressão</h3>
-<span style="font-size: 14px; color: #6A5F53">Para treinar pesado</span>
+<span class="pdesc" style="font-size: 14px; color: #6A5F53">Para treinar pesado</span>
 </article>
 
-<article class="card rvs" style="flex: 1 1 220px; min-width: 0; background: #FFFFFF; border-radius: 24px; padding: 14px; display: flex; flex-direction: column; gap: 12px">
+<article class="card rvs pcard" style="flex: 1 1 220px; min-width: 0; background: #FFFFFF; border-radius: 24px; padding: 14px; display: flex; flex-direction: column; gap: 12px">
 <div class="zoom" style="aspect-ratio: 1/1; border-radius: 16px; background: #1A0508"><img src="assets/regata.jpg" alt="Regata Gorila Suple" style="width: 100%; height: 100%; object-fit: contain; display: block"></div>
 <span style="align-self: flex-start; padding: 4px 10px; border-radius: 12px; background: #ECE5D8; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #42121A">Em breve</span>
 <h3 style="margin: 0; font-size: 17px; font-weight: 700">Regata</h3>
-<span style="font-size: 14px; color: #6A5F53">Cava aberta, tecido leve</span>
+<span class="pdesc" style="font-size: 14px; color: #6A5F53">Cava aberta, tecido leve</span>
 </article>
 
-<article class="card rvs" style="flex: 1 1 220px; min-width: 0; background: #FFFFFF; border-radius: 24px; padding: 14px; display: flex; flex-direction: column; gap: 12px">
+<article class="card rvs pcard" style="flex: 1 1 220px; min-width: 0; background: #FFFFFF; border-radius: 24px; padding: 14px; display: flex; flex-direction: column; gap: 12px">
 <div class="zoom" style="aspect-ratio: 1/1; border-radius: 16px; background: #1A0508"><img src="assets/jogger.jpg" alt="Calça Jogger Gorila Suple" style="width: 100%; height: 100%; object-fit: contain; display: block"></div>
 <span style="align-self: flex-start; padding: 4px 10px; border-radius: 12px; background: #ECE5D8; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #42121A">Em breve</span>
 <h3 style="margin: 0; font-size: 17px; font-weight: 700">Calça Jogger</h3>
-<span style="font-size: 14px; color: #6A5F53">Do treino ao dia a dia</span>
+<span class="pdesc" style="font-size: 14px; color: #6A5F53">Do treino ao dia a dia</span>
 </article>
 
 </div>
