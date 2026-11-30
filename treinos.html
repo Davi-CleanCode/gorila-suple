@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="pt-BR">
+<html lang="pt-BR" class="nojs">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -17,9 +17,12 @@ body{margin:0;background:#F6F1E8}
 a{color:inherit;text-decoration:none}
 @keyframes up{from{opacity:0;transform:translateY(28px)}to{opacity:1;transform:none}}
 @keyframes fl{50%{transform:translateY(-12px)}}
+@keyframes sc{from{opacity:0;transform:scale(.92) translateY(28px)}to{opacity:1;transform:none}}
+@keyframes sx{from{opacity:0;transform:translateX(-44px)}to{opacity:1;transform:none}}
 @keyframes mq{to{transform:translateX(-50%)}}
 .in{animation:up .9s cubic-bezier(.2,.7,.2,1) both}.d1{animation-delay:.12s}.d2{animation-delay:.24s}.d3{animation-delay:.36s}
 @supports (animation-timeline: view()){.rv{animation:up linear both;animation-timeline:view();animation-range:entry 0% cover 26%}}
+@supports (animation-timeline: view()){.rvs{animation:sc linear backwards;animation-timeline:view();animation-range:entry 0% cover 30%}.rvx{animation:sx linear backwards;animation-timeline:view();animation-range:entry 0% cover 30%}}
 .btn{transition:transform .2s,box-shadow .2s,background-color .2s}
 .btn:hover{transform:translateY(-2px);box-shadow:0 12px 24px -12px rgba(211,3,16,.7)}
 .btn:active{transform:scale(.97)}
@@ -32,6 +35,10 @@ a{color:inherit;text-decoration:none}
 @media (max-width:760px){header .nav{order:3;width:100%;flex-wrap:nowrap!important;overflow-x:auto;gap:20px!important;font-size:14px!important;padding-bottom:6px}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 .hydrated .in{animation:none}
+@supports not (animation-timeline: view()){.js .rv,.js .rvs,.js .rvx{opacity:0;translate:0 28px;transition:opacity .8s ease,translate .8s ease}.js .rvx{translate:-40px 0}.js .rv.on,.js .rvs.on,.js .rvx.on{opacity:1;translate:none}}
+.ck{position:fixed;left:16px;right:16px;bottom:16px;z-index:50;max-width:560px;margin:0 auto;background:#2A0A10;color:#F1EADC;border:1px solid rgba(241,234,220,.18);border-radius:20px;padding:20px;box-shadow:0 24px 60px -20px rgba(0,0,0,.6);font:400 14px/1.5 'Inter Tight',system-ui,sans-serif}
+.ck p{margin:0 0 14px}.ck a{color:#F0A7A0;font-weight:600;text-decoration:underline}
+.ck div{display:flex;flex-wrap:wrap;gap:8px}.ck button{min-height:44px;padding:0 18px;border-radius:22px;font:700 14px 'Inter Tight',sans-serif;cursor:pointer;border:1px solid rgba(241,234,220,.35);background:transparent;color:#F1EADC}.ck button.pri{background:#D30310;border-color:#D30310;color:#fff}
 html{scroll-behavior:smooth}
 img{max-width:100%}
 </style>
@@ -39,15 +46,15 @@ img{max-width:100%}
 <body>
 <div id="app"><div style="font-family: 'Inter Tight', system-ui, sans-serif; color: #1D1512; background: #F6F1E8; width: 100%; min-width: 0">
 
-<div style="background: #2A0A10; color: #F1EADC; font-size: 13px; letter-spacing: .04em; text-align: center; padding: 10px 20px">Entrega rápida em São Paulo · Consultoria grátis no WhatsApp</div>
+<div style="background: #2A0A10; color: #F1EADC; font-size: 13px; letter-spacing: .04em; text-align: center; padding: 10px 20px">Entrega rápida em São Paulo · Pix e cartão · Compra segura</div>
 
 <header style="position: sticky; top: 0; z-index: 10; background: rgba(66,18,26,.94); backdrop-filter: blur(10px); color: #F1EADC">
 <div style="max-width: 1240px; margin: 0 auto; padding: 10px clamp(20px,4vw,48px); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px">
 <a href="index.html" aria-label="Gorila Suple, início" style="display: flex; align-items: center"><img src="assets/logo-round.png" alt="Gorila Suple" style="height: 56px; width: 56px; display: block"></a>
 <nav class="nav" aria-label="Principal" style="display: flex; flex-wrap: wrap; gap: 28px; font-size: 15px; font-weight: 600">
 <a href="index.html#loja">Loja</a>
-<a href="index.html#protocolos">Protocolos</a>
-<a href="index.html#consultoria">Consultoria</a>
+<a href="index.html#kits">Kits</a>
+<a href="index.html#sac">Atendimento</a>
 <a href="index.html#sobre">Sobre</a>
 <a href="vestuario.html">Vestuário</a>
 <a href="treinos.html" aria-current="page" style="color: #F0A7A0; border-bottom: 2px solid #D30310; padding-bottom: 2px">Treinos</a>
@@ -67,7 +74,7 @@ img{max-width:100%}
 <section style="max-width: 1240px; margin: 0 auto; padding: 72px clamp(20px,4vw,48px) 40px">
 <div style="display: flex; flex-wrap: wrap; gap: 20px">
 
-<article class="card rv" style="flex: 1 1 320px; min-width: 0; border-radius: 28px; background: #FFFFFF; color: #1D1512; padding: 32px; box-sizing: border-box; display: flex; flex-direction: column; gap: 18px">
+<article class="card rvs" style="flex: 1 1 320px; min-width: 0; border-radius: 28px; background: #FFFFFF; color: #1D1512; padding: 32px; box-sizing: border-box; display: flex; flex-direction: column; gap: 18px">
 <span style="align-self: flex-start; padding: 6px 12px; border-radius: 14px; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; background: #ECE5D8; color: #42121A">Hipertrofia</span>
 <h2 style="margin: 0; font-weight: 800; font-size: 30px; line-height: 1.05; text-transform: uppercase">Musculação</h2>
 <p style="margin: 0; font-size: 16px; line-height: 1.55; opacity: .85">Para quem quer ganhar massa e força com uma divisão clara e progressão de carga.</p>
@@ -83,12 +90,12 @@ img{max-width:100%}
 
 </ul>
 <div style="margin-top: auto; padding-top: 18px; border-top: 1px solid #ECE5D8; display: flex; justify-content: space-between; align-items: center; gap: 12px">
-<span style="font-family: Gloock, Georgia, serif; font-size: 28px">[PREÇO]</span>
+<span style="font-family: Gloock, Georgia, serif; font-size: 28px">R$ 37</span>
 <button class="btn" style="min-height: 48px; padding: 0 22px; border-radius: 24px; border: 0; background: #D30310; color: #FFFFFF; font: 700 15px 'Inter Tight', sans-serif; cursor: pointer">Quero esta planilha</button>
 </div>
 </article>
 
-<article class="card rv" style="flex: 1 1 320px; min-width: 0; border-radius: 28px; background: #42121A; color: #F1EADC; padding: 32px; box-sizing: border-box; display: flex; flex-direction: column; gap: 18px">
+<article class="card rvs" style="flex: 1 1 320px; min-width: 0; border-radius: 28px; background: #42121A; color: #F1EADC; padding: 32px; box-sizing: border-box; display: flex; flex-direction: column; gap: 18px">
 <span style="align-self: flex-start; padding: 6px 12px; border-radius: 14px; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; background: #D30310; color: #FFFFFF">Híbrido</span>
 <h2 style="margin: 0; font-weight: 800; font-size: 30px; line-height: 1.05; text-transform: uppercase">Musculação + Hyrox</h2>
 <p style="margin: 0; font-size: 16px; line-height: 1.55; opacity: .85">Força e condicionamento juntos, para quem vai encarar uma prova de Hyrox.</p>
@@ -104,12 +111,12 @@ img{max-width:100%}
 
 </ul>
 <div style="margin-top: auto; padding-top: 18px; border-top: 1px solid rgba(241,234,220,.15); display: flex; justify-content: space-between; align-items: center; gap: 12px">
-<span style="font-family: Gloock, Georgia, serif; font-size: 28px">[PREÇO]</span>
+<span style="font-family: Gloock, Georgia, serif; font-size: 28px">R$ 47</span>
 <button class="btn" style="min-height: 48px; padding: 0 22px; border-radius: 24px; border: 0; background: #D30310; color: #FFFFFF; font: 700 15px 'Inter Tight', sans-serif; cursor: pointer">Quero esta planilha</button>
 </div>
 </article>
 
-<article class="card rv" style="flex: 1 1 320px; min-width: 0; border-radius: 28px; background: #FFFFFF; color: #1D1512; padding: 32px; box-sizing: border-box; display: flex; flex-direction: column; gap: 18px">
+<article class="card rvs" style="flex: 1 1 320px; min-width: 0; border-radius: 28px; background: #FFFFFF; color: #1D1512; padding: 32px; box-sizing: border-box; display: flex; flex-direction: column; gap: 18px">
 <span style="align-self: flex-start; padding: 6px 12px; border-radius: 14px; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; background: #ECE5D8; color: #42121A">Endurance</span>
 <h2 style="margin: 0; font-weight: 800; font-size: 30px; line-height: 1.05; text-transform: uppercase">Musculação + Corrida</h2>
 <p style="margin: 0; font-size: 16px; line-height: 1.55; opacity: .85">Para correr melhor sem perder massa muscular.</p>
@@ -125,7 +132,7 @@ img{max-width:100%}
 
 </ul>
 <div style="margin-top: auto; padding-top: 18px; border-top: 1px solid #ECE5D8; display: flex; justify-content: space-between; align-items: center; gap: 12px">
-<span style="font-family: Gloock, Georgia, serif; font-size: 28px">[PREÇO]</span>
+<span style="font-family: Gloock, Georgia, serif; font-size: 28px">R$ 47</span>
 <button class="btn" style="min-height: 48px; padding: 0 22px; border-radius: 24px; border: 0; background: #D30310; color: #FFFFFF; font: 700 15px 'Inter Tight', sans-serif; cursor: pointer">Quero esta planilha</button>
 </div>
 </article>
@@ -144,15 +151,23 @@ img{max-width:100%}
 
 <li style="flex: 1 1 200px"><div style="font-weight: 800; font-size: 28px; color: #D30310">02</div><div style="margin-top: 6px; font-weight: 700; font-size: 17px">Receba na hora</div><div style="margin-top: 4px; font-size: 15px; line-height: 1.5; color: #6A5F53">O acesso chega no seu e-mail logo após o pagamento.</div></li>
 
-<li style="flex: 1 1 200px"><div style="font-weight: 800; font-size: 28px; color: #D30310">03</div><div style="margin-top: 6px; font-weight: 700; font-size: 17px">Combine com a suplementação</div><div style="margin-top: 4px; font-size: 15px; line-height: 1.5; color: #6A5F53">Tire dúvidas na consultoria grátis pelo WhatsApp.</div></li>
+<li style="flex: 1 1 200px"><div style="font-weight: 800; font-size: 28px; color: #D30310">03</div><div style="margin-top: 6px; font-weight: 700; font-size: 17px">Acompanhe sua evolução</div><div style="margin-top: 4px; font-size: 15px; line-height: 1.5; color: #6A5F53">Registre cargas e semanas direto na planilha.</div></li>
 
 </ol>
 </div>
 </section>
 
-<footer style="background: #42121A; color: #CDBFAE; font-size: 12px; line-height: 1.5">
-<div style="max-width: 1240px; margin: 0 auto; padding: 28px clamp(20px,4vw,48px)">As planilhas são material de orientação geral. Antes de começar, procure avaliação médica e, se possível, acompanhamento de um profissional de educação física. · [CNPJ]</div>
+<p style="max-width: 1240px; margin: 0 auto; padding: 0 clamp(20px,4vw,48px) 40px; font-size: 13px; line-height: 1.5; color: #6A5F53">As planilhas são material de orientação geral. Antes de começar, procure avaliação médica e, se possível, acompanhamento de um profissional de educação física.</p>
+<footer style="background: #42121A; color: #CDBFAE; font-size: 14px">
+<div style="max-width: 1240px; margin: 0 auto; padding: 48px clamp(20px,4vw,48px) 32px; display: flex; flex-wrap: wrap; gap: 32px; justify-content: space-between">
+<div style="flex: 1 1 260px"><img src="assets/logo-round.png" alt="Gorila Suple" style="height: 88px; width: 88px; display: block"><p style="margin: 10px 0 0; line-height: 1.5">Curadoria de suplementos. Entregas em São Paulo.</p></div>
+<div style="flex: 1 1 160px; display: flex; flex-direction: column; gap: 8px"><span style="color: #F1EADC; font-weight: 700">Loja</span><a href="index.html#loja">Por objetivo</a><a href="index.html#kits">Kits</a><a href="treinos.html">Treinos</a></div>
+<div style="flex: 1 1 160px; display: flex; flex-direction: column; gap: 8px"><span style="color: #F1EADC; font-weight: 700">Ajuda</span><a href="index.html#sac">SAC</a><a href="termos.html#trocas">Entrega e trocas</a><a href="privacidade.html">Privacidade e cookies</a><a href="termos.html">Termos de uso</a><a href="#cookies" data-cookie-prefs="1">Preferências de cookies</a></div>
+<div style="flex: 1 1 200px; display: flex; flex-direction: column; gap: 8px"><span style="color: #F1EADC; font-weight: 700">Pagamento</span><span>Pix e cartão</span><span>SAC: [NÚMERO DO SAC]</span><span>[RAZÃO SOCIAL] · CNPJ [CNPJ]</span></div>
+</div>
+<div style="max-width: 1240px; margin: 0 auto; padding: 20px clamp(20px,4vw,48px) 32px; border-top: 1px solid rgba(241,234,220,.12); font-size: 12px; line-height: 1.5">Suplementos alimentares não são medicamentos e não substituem uma alimentação equilibrada. As informações deste site não substituem a orientação de nutricionista ou médico.</div>
 </footer>
 </div></div>
+<script src="site.js"></script>
 </body>
 </html>
