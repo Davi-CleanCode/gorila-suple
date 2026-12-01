@@ -1,0 +1,16 @@
+{
+  "name": "gorila-suple",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Site da Gorila Suple: curadoria de suplementos em São Paulo.",
+  "type": "module",
+  "scripts": {
+    "compile": "node scripts/build.mjs",
+    "typecheck": "tsc --noEmit",
+    "check": "npm run typecheck && npm run compile"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0",
+    "typescript": "^5.6.0"
+  }
+}

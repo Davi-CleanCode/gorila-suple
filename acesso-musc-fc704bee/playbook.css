@@ -1,0 +1,118 @@
+/* Gorila Suple – Playbook interativo (cores e tipografia da marca) */
+:root{
+  --bg:#1A070B; --panel:#2A0A10; --panel-2:#35101A; --wine:#42121A; --red:#D30310; --rose:#F0A7A0;
+  --cream:#F1EADC; --muted:#CDBFAE; --line:rgba(241,234,220,.1); --radius:22px;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--cream);font:400 16px/1.55 'Inter Tight',system-ui,sans-serif}
+button{font:inherit;color:inherit;cursor:pointer}
+.app{max-width:620px;margin:0 auto;padding:0 18px 120px;min-height:100vh;
+  background:radial-gradient(120% 60% at 50% -10%,rgba(211,3,16,.28),transparent 60%)}
+.view{display:flex;flex-direction:column;gap:16px;animation:enter .35s ease-out both}
+@keyframes enter{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+
+/* Tipografia */
+.eyebrow{margin:0;font-size:12px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--rose)}
+.serif{font-family:Gloock,Georgia,serif;font-weight:400}
+.muted{margin:0;color:var(--muted);font-size:15px}
+.section-title{margin:0 0 14px;font-size:13px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+
+/* Capa */
+.cover{padding:48px 4px 12px;display:flex;flex-direction:column;gap:12px}
+.cover-title{margin:0;font-weight:800;font-size:clamp(44px,12vw,72px);line-height:.92;text-transform:uppercase;letter-spacing:-.01em}
+.cover-tagline{margin:0;font-size:clamp(24px,6.4vw,32px);line-height:1.1;color:var(--rose)}
+
+/* Painéis */
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:20px}
+.safety{background:transparent}
+.steps{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:12px}
+.steps li{display:flex;gap:12px;align-items:flex-start}
+.step-n{flex:none;width:28px;height:28px;border-radius:14px;background:var(--red);color:#fff;font-weight:800;font-size:14px;display:flex;align-items:center;justify-content:center}
+.bullets{margin:0;padding-left:18px;color:var(--muted);display:flex;flex-direction:column;gap:6px}
+
+/* Semanas */
+.week-tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.week-tab{border:1px solid var(--line);background:transparent;border-radius:16px;padding:10px 6px;display:flex;flex-direction:column;align-items:center;gap:2px;transition:background .2s,border-color .2s}
+.week-tab.is-active{background:var(--red);border-color:var(--red)}
+.week-n{font-weight:800;font-size:14px}
+.week-name{font-size:11px;opacity:.85}
+.phase{margin-top:16px;display:flex;flex-direction:column;gap:10px}
+.phase-name{margin:0;font-weight:800;font-size:18px}
+.phase-effort{margin:0;display:flex;gap:8px;align-items:flex-start;font-size:14px;color:var(--cream);background:var(--panel-2);border-radius:14px;padding:10px 12px}
+.phase-effort svg{flex:none;margin-top:3px;color:var(--rose)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{padding:6px 12px;border-radius:999px;background:var(--wine);font-weight:700;font-size:14px}
+
+/* Dias (estilo da referência: grade de botões) */
+.days{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.day-btn{position:relative;text-align:left;border:0;border-radius:16px;padding:16px;min-height:76px;display:flex;flex-direction:column;justify-content:center;gap:2px;background:var(--red);color:#fff;transition:transform .15s}
+.day-btn:active{transform:scale(.97)}
+.day-recuperacao,.day-descanso{background:var(--wine);color:var(--cream)}
+.day-btn.is-done{background:var(--panel-2);color:var(--muted);outline:1px solid var(--line)}
+.day-label{font-weight:800;font-size:18px;text-transform:uppercase;letter-spacing:.02em}
+.day-focus{font-size:13px;opacity:.9}
+.day-check{position:absolute;top:10px;right:10px;width:26px;height:26px;border-radius:13px;background:var(--rose);color:var(--bg);display:flex;align-items:center;justify-content:center}
+.link-btn{margin-top:14px;background:none;border:0;padding:6px 0;color:var(--muted);font-size:13px;text-decoration:underline;text-underline-offset:3px}
+
+/* Glossário e detalhes */
+.term{border-top:1px solid var(--line);padding:12px 0}
+.term:first-of-type{border-top:0;padding-top:0}
+.term summary,.alt summary{cursor:pointer;font-weight:700;list-style:none;display:flex;justify-content:space-between}
+.term summary::after,.alt summary::after{content:"+";color:var(--rose);font-weight:800}
+.term[open] summary::after,.alt[open] summary::after{content:"–"}
+.term summary::-webkit-details-marker,.alt summary::-webkit-details-marker{display:none}
+.term p{margin-top:8px}
+
+/* Dia */
+.day-header{padding:20px 0 4px;display:flex;flex-direction:column;gap:14px}
+.back-btn{align-self:flex-start;display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line);background:transparent;border-radius:999px;padding:8px 14px 8px 8px;font-weight:600;font-size:14px}
+.day-title{margin:0;font-weight:800;font-size:clamp(44px,12vw,64px);line-height:.92;text-transform:uppercase;display:flex;flex-direction:column}
+.day-title-focus{font-family:Gloock,Georgia,serif;font-weight:400;text-transform:none;font-size:.5em;color:var(--rose);margin-top:6px}
+.muscles{margin:0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:8px}
+.muscles li{padding:6px 12px;border-radius:999px;border:1px solid var(--line);font-weight:600;font-size:14px}
+.muscles li::before{content:"";display:inline-block;width:7px;height:7px;border-radius:4px;background:var(--red);margin-right:8px;vertical-align:1px}
+
+/* Bloco de exercícios (faixa vermelha como na referência) */
+.block{display:flex;flex-direction:column;gap:10px}
+.block-title{margin:8px 0 0;padding:14px 18px;border-radius:var(--radius) var(--radius) 8px 8px;background:linear-gradient(100deg,var(--red),#9E0210);font-weight:800;font-size:22px;text-transform:uppercase;letter-spacing:.02em}
+.exercise{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:10px}
+.exercise-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.exercise-name{margin:0;font-weight:800;font-size:17px;line-height:1.25;text-transform:uppercase}
+.exercise-rx{flex:none;padding:4px 10px;border-radius:999px;background:var(--wine);color:var(--rose);font-weight:800;font-size:14px;white-space:nowrap}
+.alt{background:var(--panel-2);border-radius:12px;padding:10px 12px;font-size:14px}
+.alt p{margin-top:6px}
+.sets{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.sets-label{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-right:4px}
+.set-btn{width:44px;height:44px;border-radius:22px;border:1.5px solid rgba(241,234,220,.25);background:transparent;font-weight:800;transition:background .15s,border-color .15s}
+.set-btn[aria-pressed="true"]{background:var(--red);border-color:var(--red);color:#fff}
+
+/* Checklist */
+.checklist{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px}
+.check-item{width:100%;text-align:left;border:0;background:var(--panel-2);border-radius:14px;padding:12px;display:flex;gap:12px;align-items:flex-start;font-size:15px}
+.check-box{flex:none;width:24px;height:24px;border-radius:8px;border:1.5px solid rgba(241,234,220,.3);display:flex;align-items:center;justify-content:center;color:transparent}
+.check-item[aria-pressed="true"] .check-box{background:var(--red);border-color:var(--red);color:#fff}
+.check-item[aria-pressed="true"]>span:last-child{color:var(--muted);text-decoration:line-through}
+
+/* Concluir */
+.finish{padding:8px 0}
+.finish-btn{width:100%;min-height:56px;border:0;border-radius:28px;background:var(--red);color:#fff;font-weight:800;font-size:17px}
+.finish-btn.is-done{background:transparent;border:1px solid var(--line);color:var(--muted);font-weight:600}
+
+/* Cronômetro */
+.timer{position:fixed;left:50%;bottom:max(12px,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(584px,calc(100% - 24px));z-index:10;
+  display:flex;align-items:center;gap:10px;padding:8px 8px 8px 14px;border-radius:999px;background:rgba(42,10,16,.92);border:1px solid var(--line);
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 18px 40px -16px rgba(0,0,0,.7)}
+.timer-icon{color:var(--rose);display:flex}
+.timer-display{flex:1;font-weight:800;font-variant-numeric:tabular-nums}
+.timer-presets{display:flex;gap:6px}
+.timer-preset{min-width:52px;height:40px;border-radius:20px;border:1px solid var(--line);background:transparent;font-weight:700;font-size:14px}
+.timer-stop{width:40px;height:40px;border-radius:20px;border:0;background:var(--wine);display:flex;align-items:center;justify-content:center}
+.timer-stop[hidden]{display:none}
+.timer.is-running .timer-display{color:var(--rose)}
+.timer.is-finished{background:var(--red)}
+.timer.is-finished .timer-display,.timer.is-finished .timer-icon{color:#fff}
+
+button:focus-visible{outline:2px solid var(--rose);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.set-btn--wide{width:auto;padding:0 18px;border-radius:22px}

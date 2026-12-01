@@ -1,71 +1,196 @@
-/* Gorila Suple – mini template runtime (renders {{holes}}, <sc-for>, <sc-if>, onX handlers) */
-(function (g) {
-  function get(scope, path) {
-    path = path.trim();
-    if (path === 'true') return true;
-    if (path === 'false') return false;
-    if (/^-?\d+(\.\d+)?$/.test(path)) return Number(path);
-    var parts = path.split('.'), v = scope;
-    for (var i = 0; i < parts.length; i++) { if (v == null) return undefined; v = v[parts[i]]; }
-    return v;
+/* Gerado a partir de src/ — não edite à mão. Rode `npm run compile`. */
+"use strict";
+(() => {
+  // src/core/sanitize.ts
+  var FORBIDDEN_PATH_KEYS = /* @__PURE__ */ new Set(["__proto__", "prototype", "constructor"]);
+  var URL_ATTRIBUTES = /* @__PURE__ */ new Set([
+    "href",
+    "src",
+    "action",
+    "formaction",
+    "srcset",
+    "poster",
+    "xlink:href"
+  ]);
+  var SAFE_URL = /^(?:(?:https?|mailto|tel):|[^&:/?#]*(?:[/?#]|$))/i;
+  var UNSAFE_CSS_VALUE = /[;{}<>"'\\]|url\s*\(|expression\s*\(|@import/gi;
+  function isForbiddenPathKey(key) {
+    return FORBIDDEN_PATH_KEYS.has(key);
   }
-  var WHOLE = /^\s*\{\{\s*([^}]+?)\s*\}\}\s*$/;
-  function interp(str, scope) {
-    return str.replace(/\{\{\s*([^}]+?)\s*\}\}/g, function (_, p) { var v = get(scope, p); return v == null ? '' : String(v); });
+  function isEventHandlerAttribute(name) {
+    return /^on/i.test(name);
   }
-  function renderChildren(src, dest, scope, doc) {
-    for (var n = src.firstChild; n; n = n.nextSibling) renderNode(n, dest, scope, doc);
+  function isUrlAttribute(name) {
+    return URL_ATTRIBUTES.has(name.toLowerCase());
   }
-  function renderNode(n, dest, scope, doc) {
-    if (n.nodeType === 3) { dest.appendChild(doc.createTextNode(interp(n.nodeValue, scope))); return; }
-    if (n.nodeType !== 1) return;
-    var tag = n.tagName.toLowerCase();
-    if (tag === 'sc-for') {
-      var m = (n.getAttribute('list') || '').match(WHOLE);
-      var list = m ? get(scope, m[1]) : null, as = n.getAttribute('as') || 'item';
-      (list || []).forEach(function (item, i) {
-        var s = Object.create(scope); s[as] = item; s.$index = i;
-        renderChildren(n.content || n, dest, s, doc);
-      });
-      return;
+  function sanitizeUrl(value) {
+    const trimmed = value.trim();
+    return SAFE_URL.test(trimmed) ? trimmed : "#";
+  }
+  function sanitizeCssValue(value) {
+    return value.replace(UNSAFE_CSS_VALUE, "");
+  }
+
+  // src/core/runtime.ts
+  var TEXT_NODE = 3;
+  var ELEMENT_NODE = 1;
+  var BINDING = /\{\{\s*([^}]+?)\s*\}\}/g;
+  var WHOLE_BINDING = /^\s*\{\{\s*([^}]+?)\s*\}\}\s*$/;
+  var NUMBER_LITERAL = /^-?\d+(\.\d+)?$/;
+  var PRESERVED_INPUT_SELECTOR = "input[id]";
+  var identity = (value) => value;
+  function resolvePath(scope, rawPath) {
+    const path = rawPath.trim();
+    if (path === "true") return true;
+    if (path === "false") return false;
+    if (NUMBER_LITERAL.test(path)) return Number(path);
+    let value = scope;
+    for (const key of path.split(".")) {
+      if (value == null || isForbiddenPathKey(key)) return void 0;
+      value = value[key];
     }
-    if (tag === 'sc-if') {
-      var mm = (n.getAttribute('value') || '').match(WHOLE);
-      if (mm && get(scope, mm[1])) renderChildren(n.content || n, dest, scope, doc);
-      return;
+    return value;
+  }
+  function interpolate(text, scope, escape = identity) {
+    return text.replace(BINDING, (_match, path) => {
+      const value = resolvePath(scope, path);
+      return value == null ? "" : escape(String(value));
+    });
+  }
+  function wholeBinding(attributeValue) {
+    var _a;
+    const match = (attributeValue != null ? attributeValue : "").match(WHOLE_BINDING);
+    return match ? (_a = match[1]) != null ? _a : null : null;
+  }
+  function templateChildren(node) {
+    return node instanceof HTMLTemplateElement ? node.content : node;
+  }
+  var TemplateRenderer = class {
+    constructor(doc) {
+      this.doc = doc;
     }
-    var el = doc.createElement(n.tagName);
-    for (var i = 0; i < n.attributes.length; i++) {
-      var a = n.attributes[i], name = a.name, val = a.value, w = val.match(WHOLE);
-      if (/^hint-/.test(name)) continue;
-      if (/^on[a-z]+$/i.test(name) && w) {
-        var fn = get(scope, w[1]);
-        if (typeof fn === 'function') { el.addEventListener(name.slice(2).toLowerCase(), fn); }
-        continue;
+    renderChildren(source, target, scope) {
+      for (let child = templateChildren(source).firstChild; child; child = child.nextSibling) {
+        this.renderNode(child, target, scope);
       }
-      el.setAttribute(name, interp(val, scope));
     }
-    renderChildren(n.content || n, el, scope, doc);
-    dest.appendChild(el);
-  }
-  function DCLogic(props) { this.props = props || {}; this.state = {}; }
-  DCLogic.prototype.setState = function (patch) {
-    this.state = Object.assign({}, this.state, typeof patch === 'function' ? patch(this.state) : patch);
-    if (this.__render) this.__render();
+    renderNode(node, target, scope) {
+      var _a;
+      if (node.nodeType === TEXT_NODE) {
+        target.appendChild(this.doc.createTextNode(interpolate((_a = node.nodeValue) != null ? _a : "", scope)));
+        return;
+      }
+      if (node.nodeType !== ELEMENT_NODE) return;
+      const element = node;
+      switch (element.localName) {
+        case "sc-for":
+          this.renderLoop(element, target, scope);
+          return;
+        case "sc-if":
+          this.renderConditional(element, target, scope);
+          return;
+        default:
+          this.renderElement(element, target, scope);
+      }
+    }
+    renderLoop(element, target, scope) {
+      const listPath = wholeBinding(element.getAttribute("list"));
+      const list = listPath ? resolvePath(scope, listPath) : null;
+      if (!Array.isArray(list)) return;
+      const alias = element.getAttribute("as") || "item";
+      list.forEach((item, index) => {
+        const itemScope = Object.create(scope);
+        itemScope[alias] = item;
+        itemScope.$index = index;
+        this.renderChildren(element, target, itemScope);
+      });
+    }
+    renderConditional(element, target, scope) {
+      const conditionPath = wholeBinding(element.getAttribute("value"));
+      if (conditionPath && resolvePath(scope, conditionPath)) {
+        this.renderChildren(element, target, scope);
+      }
+    }
+    renderElement(source, target, scope) {
+      const element = this.doc.createElementNS(source.namespaceURI, source.localName);
+      for (const attribute of Array.from(source.attributes)) {
+        this.applyAttribute(element, attribute, scope);
+      }
+      this.renderChildren(source, element, scope);
+      target.appendChild(element);
+    }
+    applyAttribute(element, attribute, scope) {
+      const { name, value } = attribute;
+      if (name.startsWith("hint-")) return;
+      if (isEventHandlerAttribute(name)) {
+        const handlerPath = wholeBinding(value);
+        const handler = handlerPath ? resolvePath(scope, handlerPath) : null;
+        if (typeof handler === "function") {
+          element.addEventListener(name.slice(2).toLowerCase(), handler);
+        }
+        return;
+      }
+      if (isUrlAttribute(name)) {
+        element.setAttribute(name, sanitizeUrl(interpolate(value, scope)));
+        return;
+      }
+      const escape = name === "style" ? sanitizeCssValue : identity;
+      element.setAttribute(name, interpolate(value, scope, escape));
+    }
   };
-  DCLogic.prototype.forceUpdate = function () { if (this.__render) this.__render(); };
-  function mount(root, tplEl, Comp) {
-    var doc = root.ownerDocument, inst = new Comp({});
-    inst.__render = function () {
-      var keep = {};
-      root.querySelectorAll('input[id]').forEach(function (i) { keep[i.id] = i.value; });
-      var frag = doc.createDocumentFragment();
-      renderChildren(tplEl.content || tplEl, frag, inst.renderVals(), doc);
-      root.replaceChildren(frag);
-      Object.keys(keep).forEach(function (id) { var i = doc.getElementById(id); if (i) i.value = keep[id]; });
-    };
-    inst.__render();
-    return inst;
+  var Component = class {
+    constructor(props = {}) {
+      this.props = props;
+      /** @internal definido por mount() */
+      this.rerender = null;
+    }
+    setState(update) {
+      const patch = typeof update === "function" ? update(this.state) : update;
+      this.state = { ...this.state, ...patch };
+      this.forceUpdate();
+    }
+    forceUpdate() {
+      var _a;
+      (_a = this.rerender) == null ? void 0 : _a.call(this);
+    }
+  };
+  function snapshotInputs(root) {
+    const values = /* @__PURE__ */ new Map();
+    root.querySelectorAll(PRESERVED_INPUT_SELECTOR).forEach((input) => {
+      values.set(input.id, input.value);
+    });
+    return values;
   }
-  g.GorilaRuntime = { DCLogic: DCLogic, mount: mount };
-})(typeof window !== 'undefined' ? window : globalThis);
+  function restoreInputs(doc, values) {
+    values.forEach((value, id) => {
+      const input = doc.getElementById(id);
+      if (input instanceof HTMLInputElement) input.value = value;
+    });
+  }
+  function mount(root, template, ComponentType) {
+    if (!root || !template) {
+      throw new Error("[GorilaRuntime] Elementos #app e #tpl são obrigatórios para montar a página.");
+    }
+    const doc = root.ownerDocument;
+    const renderer = new TemplateRenderer(doc);
+    const instance = new ComponentType();
+    instance.rerender = () => {
+      const inputValues = snapshotInputs(root);
+      const fragment = doc.createDocumentFragment();
+      renderer.renderChildren(template, fragment, instance.renderVals());
+      root.replaceChildren(fragment);
+      restoreInputs(doc, inputValues);
+    };
+    instance.rerender();
+    return instance;
+  }
+  var GorilaRuntime = {
+    Component,
+    /** Nome antigo mantido por compatibilidade. */
+    DCLogic: Component,
+    mount
+  };
+
+  // src/core/runtime.global.ts
+  window.GorilaRuntime = Object.freeze(GorilaRuntime);
+})();

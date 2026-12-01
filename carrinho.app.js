@@ -1,30 +1,137 @@
-var DCLogic = GorilaRuntime.DCLogic;
-
-class Component extends DCLogic {
-  constructor(p) { super(p); this.state = { pay: 0, items: [
-    { id: 'cre', brand: 'Integralmédica', name: 'Creatina Hardcore 300g', price: 59.9, qty: 1 },
-    { id: 'whey', brand: 'Integralmédica', name: 'Whey 100% Pure 900g', price: 149.9, qty: 1 }
-  ] }; }
-  setQty(id, d) { this.setState({ items: this.state.items.map((i) => i.id === id ? Object.assign({}, i, { qty: Math.max(1, i.qty + d) }) : i) }); }
-  renderVals() {
-    const s = this.state;
-    const brl = (v) => 'R$ ' + v.toFixed(2).replace('.', ',');
-    const sub = s.items.reduce((a, i) => a + i.price * i.qty, 0);
-    const n = s.items.reduce((a, i) => a + i.qty, 0);
-    const pays = [{ label: 'Pix', note: 'Aprovação na hora' }, { label: 'Cartão de crédito', note: 'Em até [X]x' }];
-    return {
-      countLabel: n === 0 ? 'Seu carrinho está vazio.' : n + (n === 1 ? ' item escolhido' : ' itens escolhidos'),
-      items: s.items.map((i) => ({ brand: i.brand, name: i.name, qty: i.qty, unit: brl(i.price), total: brl(i.price * i.qty),
-        inc: () => this.setQty(i.id, 1), dec: () => this.setQty(i.id, -1),
-        remove: () => this.setState({ items: s.items.filter((x) => x.id !== i.id) }) })),
-      showUpsell: !s.items.some((i) => i.id === 'pre'),
-      addBar: () => this.setState({ items: s.items.concat([{ id: 'pre', brand: 'Darkness', name: 'Pré-treino Évora PW 300g', price: 119.9, qty: 1 }]) }),
-      subtotal: brl(sub),
-      total: brl(sub),
-      payments: pays.map((p, i) => ({ label: p.label, note: p.note, on: s.pay === i, border: s.pay === i ? '#D30310' : 'rgba(241,234,220,.2)', bg: s.pay === i ? 'rgba(211,3,16,.15)' : 'transparent', pick: () => this.setState({ pay: i }) }))
-    };
+/* Gerado a partir de src/ — não edite à mão. Rode `npm run compile`. */
+"use strict";
+(() => {
+  // src/core/page.ts
+  var HYDRATION_DELAY_MS = 1200;
+  var APP_SELECTOR = "app";
+  var TEMPLATE_SELECTOR = "tpl";
+  function runtime() {
+    if (!window.GorilaRuntime) {
+      throw new Error("[Gorila] runtime.js precisa ser carregado antes do script da página.");
+    }
+    return window.GorilaRuntime;
   }
-}
+  var PageComponent = runtime().Component;
+  function mountPage(ComponentType) {
+    const root = document.getElementById(APP_SELECTOR);
+    const instance = runtime().mount(root, document.getElementById(TEMPLATE_SELECTOR), ComponentType);
+    window.setTimeout(() => root == null ? void 0 : root.classList.add("hydrated"), HYDRATION_DELAY_MS);
+    return instance;
+  }
 
-GorilaRuntime.mount(document.getElementById('app'), document.getElementById('tpl'), Component);
-setTimeout(function(){ document.getElementById('app').classList.add('hydrated'); }, 1200);
+  // src/shared/money.ts
+  function cents(value) {
+    if (!Number.isSafeInteger(value) || value < 0) {
+      throw new RangeError(`Valor em centavos inválido: ${value}`);
+    }
+    return value;
+  }
+  function multiply(price, quantity) {
+    return cents(price * quantity);
+  }
+  function sum(values) {
+    return cents(values.reduce((total, value) => total + value, 0));
+  }
+  var brlFormatter = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
+  function formatBRL(value) {
+    return brlFormatter.format(value / 100);
+  }
+
+  // src/shared/catalog.ts
+  var PRODUCTS = {
+    creatina: { id: "cre", brand: "Integralmédica", name: "Creatina Hardcore 300g", price: cents(5990) },
+    whey: { id: "whey", brand: "Integralmédica", name: "Whey 100% Pure 900g", price: cents(14990) },
+    preTreino: { id: "pre", brand: "Darkness", name: "Pré-treino Évora PW 300g", price: cents(11990) }
+  };
+
+  // src/shared/quantity.ts
+  var MIN_QUANTITY = 1;
+  var MAX_QUANTITY = 20;
+  function clampQuantity(quantity) {
+    if (!Number.isFinite(quantity)) return MIN_QUANTITY;
+    return Math.min(MAX_QUANTITY, Math.max(MIN_QUANTITY, Math.trunc(quantity)));
+  }
+
+  // src/shared/theme.ts
+  var COLORS = {
+    wine: "#42121A",
+    cream: "#F1EADC",
+    ink: "#1D1512",
+    brandRed: "#D30310",
+    transparent: "transparent",
+    creamBorder: "rgba(241,234,220,.25)",
+    creamBorderSoft: "rgba(241,234,220,.2)",
+    redTint: "rgba(211,3,16,.12)",
+    redTintStrong: "rgba(211,3,16,.15)"
+  };
+
+  // src/pages/carrinho.app.ts
+  var UPSELL_PRODUCT = PRODUCTS.preTreino;
+  var PAYMENT_METHODS = [
+    { label: "Pix", note: "Aprovação na hora" },
+    { label: "Cartão de crédito", note: "Em até [X]x" }
+  ];
+  function toCartItem(product) {
+    return { ...product, quantity: 1 };
+  }
+  function countLabel(count) {
+    if (count === 0) return "Seu carrinho está vazio.";
+    return `${count} ${count === 1 ? "item escolhido" : "itens escolhidos"}`;
+  }
+  var CartPage = class extends PageComponent {
+    constructor() {
+      super(...arguments);
+      this.state = {
+        paymentIndex: 0,
+        items: [toCartItem(PRODUCTS.creatina), toCartItem(PRODUCTS.whey)]
+      };
+    }
+    changeQuantity(id, delta) {
+      this.setState(({ items }) => ({
+        items: items.map((item) => item.id === id ? { ...item, quantity: clampQuantity(item.quantity + delta) } : item)
+      }));
+    }
+    removeItem(id) {
+      this.setState(({ items }) => ({ items: items.filter((item) => item.id !== id) }));
+    }
+    addUpsell() {
+      this.setState(
+        ({ items }) => items.some((item) => item.id === UPSELL_PRODUCT.id) ? {} : { items: [...items, toCartItem(UPSELL_PRODUCT)] }
+      );
+    }
+    renderVals() {
+      const { items, paymentIndex } = this.state;
+      const subtotal = sum(items.map((item) => multiply(item.price, item.quantity)));
+      const itemCount = items.reduce((total, item) => total + item.quantity, 0);
+      return {
+        countLabel: countLabel(itemCount),
+        items: items.map((item) => ({
+          brand: item.brand,
+          name: item.name,
+          qty: item.quantity,
+          unit: formatBRL(item.price),
+          total: formatBRL(multiply(item.price, item.quantity)),
+          inc: () => this.changeQuantity(item.id, 1),
+          dec: () => this.changeQuantity(item.id, -1),
+          remove: () => this.removeItem(item.id)
+        })),
+        showUpsell: !items.some((item) => item.id === UPSELL_PRODUCT.id),
+        addBar: () => this.addUpsell(),
+        subtotal: formatBRL(subtotal),
+        total: formatBRL(subtotal),
+        payments: PAYMENT_METHODS.map((method, index) => {
+          const active = paymentIndex === index;
+          return {
+            label: method.label,
+            note: method.note,
+            on: active,
+            border: active ? COLORS.brandRed : COLORS.creamBorderSoft,
+            bg: active ? COLORS.redTintStrong : COLORS.transparent,
+            pick: () => this.setState({ paymentIndex: index })
+          };
+        })
+      };
+    }
+  };
+  mountPage(CartPage);
+})();

@@ -1,0 +1,9 @@
+# Só o site estático vai para produção; código-fonte e ferramentas ficam fora.
+node_modules
+src
+scripts
+package.json
+package-lock.json
+tsconfig.json
+README.md
+.gitignore

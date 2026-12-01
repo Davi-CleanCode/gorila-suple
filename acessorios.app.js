@@ -1,24 +1,68 @@
-var DCLogic = GorilaRuntime.DCLogic;
-
-class Component extends DCLogic {
-  constructor(p) { super(p); this.state = { cat: 'Todos' }; }
-  renderVals() {
-    const all = [
-      { cat: 'Hidratação', name: 'Coqueteleira Gorila 700 ml', desc: 'Com a marca Gorila, tampa rosqueável e mola misturadora' },
-      { cat: 'Estabilidade', name: 'Cinto de musculação', desc: 'Mais firmeza no tronco em agachamento e levantamento terra' },
-      { cat: 'Pegada', name: 'Strap de pegada', desc: 'Para segurar a carga nas puxadas e no terra sem a pegada falhar antes' },
-      { cat: 'Estabilidade', name: 'Munhequeira', desc: 'Firmeza no punho em supino e desenvolvimento' },
-      { cat: 'Estabilidade', name: 'Joelheira de compressão', desc: 'Compressão e aquecimento para treinos de perna' },
-      { cat: 'Hidratação', name: 'Porta-cápsulas Gorila', desc: 'Organiza as cápsulas do dia na bolsa de treino' }
-    ];
-    const cats = ['Todos', 'Pegada', 'Estabilidade', 'Hidratação'];
-    const s = this.state;
-    return {
-      filters: cats.map((c) => ({ label: c, on: s.cat === c, bg: s.cat === c ? '#42121A' : 'transparent', fg: s.cat === c ? '#F1EADC' : '#1D1512', pick: () => this.setState({ cat: c }) })),
-      items: all.filter((i) => s.cat === 'Todos' || i.cat === s.cat)
-    };
+/* Gerado a partir de src/ — não edite à mão. Rode `npm run compile`. */
+"use strict";
+(() => {
+  // src/core/page.ts
+  var HYDRATION_DELAY_MS = 1200;
+  var APP_SELECTOR = "app";
+  var TEMPLATE_SELECTOR = "tpl";
+  function runtime() {
+    if (!window.GorilaRuntime) {
+      throw new Error("[Gorila] runtime.js precisa ser carregado antes do script da página.");
+    }
+    return window.GorilaRuntime;
   }
-}
+  var PageComponent = runtime().Component;
+  function mountPage(ComponentType) {
+    const root = document.getElementById(APP_SELECTOR);
+    const instance = runtime().mount(root, document.getElementById(TEMPLATE_SELECTOR), ComponentType);
+    window.setTimeout(() => root == null ? void 0 : root.classList.add("hydrated"), HYDRATION_DELAY_MS);
+    return instance;
+  }
 
-GorilaRuntime.mount(document.getElementById('app'), document.getElementById('tpl'), Component);
-setTimeout(function(){ document.getElementById('app').classList.add('hydrated'); }, 1200);
+  // src/shared/theme.ts
+  var COLORS = {
+    wine: "#42121A",
+    cream: "#F1EADC",
+    ink: "#1D1512",
+    brandRed: "#D30310",
+    transparent: "transparent",
+    creamBorder: "rgba(241,234,220,.25)",
+    creamBorderSoft: "rgba(241,234,220,.2)",
+    redTint: "rgba(211,3,16,.12)",
+    redTintStrong: "rgba(211,3,16,.15)"
+  };
+  function pillColors(active) {
+    return active ? { bg: COLORS.wine, fg: COLORS.cream } : { bg: COLORS.transparent, fg: COLORS.ink };
+  }
+
+  // src/pages/acessorios.app.ts
+  var FILTERS = ["Todos", "Pegada", "Estabilidade", "Hidratação"];
+  var ACCESSORIES = [
+    { category: "Hidratação", name: "Coqueteleira Gorila 700 ml", description: "Com a marca Gorila, tampa rosqueável e mola misturadora" },
+    { category: "Estabilidade", name: "Cinto de musculação", description: "Mais firmeza no tronco em agachamento e levantamento terra" },
+    { category: "Pegada", name: "Strap de pegada", description: "Para segurar a carga nas puxadas e no terra sem a pegada falhar antes" },
+    { category: "Estabilidade", name: "Munhequeira", description: "Firmeza no punho em supino e desenvolvimento" },
+    { category: "Estabilidade", name: "Joelheira de compressão", description: "Compressão e aquecimento para treinos de perna" },
+    { category: "Hidratação", name: "Porta-cápsulas Gorila", description: "Organiza as cápsulas do dia na bolsa de treino" }
+  ];
+  function matchesFilter(item, filter) {
+    return filter === "Todos" || item.category === filter;
+  }
+  var AccessoriesPage = class extends PageComponent {
+    constructor() {
+      super(...arguments);
+      this.state = { filter: "Todos" };
+    }
+    renderVals() {
+      const { filter } = this.state;
+      return {
+        filters: FILTERS.map((option) => {
+          const active = filter === option;
+          return { label: option, on: active, ...pillColors(active), pick: () => this.setState({ filter: option }) };
+        }),
+        items: ACCESSORIES.filter((item) => matchesFilter(item, filter)).map((item) => ({ cat: item.category, name: item.name, desc: item.description }))
+      };
+    }
+  };
+  mountPage(AccessoriesPage);
+})();
