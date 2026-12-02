@@ -2,7 +2,7 @@
 
 /* Cabeçalho */
 .hd-top{max-width:1240px;margin:0 auto;padding:12px clamp(20px,4vw,48px);display:flex;flex-wrap:wrap;align-items:center;gap:14px 24px}
-.hd-search{flex:1 1 320px;min-width:0;display:flex;align-items:center;height:46px;border-radius:23px;background:#F6F1E8;overflow:hidden}
+.hd-search{flex:1 1 200px;min-width:0;display:flex;align-items:center;height:46px;border-radius:23px;background:#F6F1E8;overflow:hidden}
 .hd-search input{flex:1;min-width:0;height:100%;border:0;background:transparent;padding:0 0 0 20px;font:500 15px 'Inter Tight',system-ui,sans-serif;color:#1D1512;outline:none}
 .hd-search input::placeholder{color:#8C7F72;font-style:italic}
 .hd-search button{flex:none;width:52px;height:100%;border:0;background:transparent;color:#1D1512;display:flex;align-items:center;justify-content:center;cursor:pointer}
@@ -12,14 +12,15 @@
 .hd-link u{text-underline-offset:3px;color:#CDBFAE}
 .hd-link:hover u{color:#F1EADC}
 .hd-navwrap{border-top:1px solid rgba(241,234,220,.1)}
-.hd-nav{max-width:1240px;margin:0 auto;padding:0 clamp(20px,4vw,48px);min-height:52px;display:flex;flex-wrap:wrap;align-items:center;gap:6px 30px;font-size:13px;font-weight:700;letter-spacing:.07em;text-transform:uppercase}
+.hd-nav{max-width:1240px;margin:0 auto;padding:0 clamp(20px,4vw,48px);min-height:52px;display:flex;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;white-space:nowrap;align-items:center;gap:6px clamp(16px,2.2vw,30px);font-size:13px;font-weight:700;letter-spacing:.07em;text-transform:uppercase}
 .hd-nav a{display:inline-flex;align-items:center;gap:8px}
-@media (max-width:1100px){.hd-link--extra{display:none!important}}
+@media (max-width:1100px){.hd-link--extra{display:none!important}.hd-nav{font-size:12px;letter-spacing:.05em}}
+.hd-nav::-webkit-scrollbar{display:none}
 @media (max-width:760px){
   .hd-search{order:5;flex-basis:100%!important;height:44px}
   .hd-link{display:none!important}
   .hd-navwrap{border-top:0}
-  header.open .hd-nav{padding-bottom:12px}
+  header.open .hd-nav{padding-bottom:12px;white-space:normal;overflow:visible}
 }
 
 /* Banner (slides em largura total, usa o mesmo carrossel dos produtos) */
