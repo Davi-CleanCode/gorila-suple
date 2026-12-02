@@ -76,6 +76,97 @@
     syncAll();
   }
 
+  // src/site/catalog-filter.ts
+  var CATALOG = "[data-catalog]";
+  var CARD = "[data-cat]";
+  var CHIP = "[data-filter]";
+  var COUNT = "[data-catalog-count]";
+  var EMPTY = "[data-catalog-empty]";
+  var SEARCH_FORM = "form[data-search]";
+  var HASH_PREFIX = "#produtos-";
+  var ALL = "todos";
+  function normalize(text) {
+    return text.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
+  }
+  function catalog() {
+    return document.querySelector(CATALOG);
+  }
+  function apply(category, query) {
+    const root = catalog();
+    if (!root) return;
+    const q = normalize(query);
+    let visible = 0;
+    root.querySelectorAll(CARD).forEach((card) => {
+      var _a;
+      const inCategory = category === ALL || card.dataset.cat === category;
+      const matches = !q || normalize((_a = card.textContent) != null ? _a : "").includes(q);
+      const show = inCategory && matches;
+      card.hidden = !show;
+      if (show) visible += 1;
+    });
+    document.querySelectorAll(CHIP).forEach((chip) => {
+      chip.setAttribute("aria-pressed", String(chip.dataset.filter === category && !q));
+    });
+    const count = document.querySelector(COUNT);
+    if (count) {
+      count.textContent = q ? `${visible} resultado${visible === 1 ? "" : "s"} para "${query.trim()}"` : `${visible} produto${visible === 1 ? "" : "s"}`;
+    }
+    const empty = document.querySelector(EMPTY);
+    if (empty) empty.hidden = visible > 0;
+  }
+  function scrollToCatalog() {
+    const section = document.getElementById("produtos");
+    if (section) section.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+  function categoryFromHash() {
+    return location.hash.startsWith(HASH_PREFIX) ? location.hash.slice(HASH_PREFIX.length) : null;
+  }
+  function syncSearchInputs(query) {
+    document.querySelectorAll(`${SEARCH_FORM} input[name="q"]`).forEach((input) => {
+      input.value = query;
+    });
+  }
+  function initCatalogFilter() {
+    var _a;
+    document.addEventListener("submit", (event) => {
+      var _a2;
+      const form = event.target;
+      if (!(form instanceof HTMLFormElement) || !form.matches(SEARCH_FORM) || !catalog()) return;
+      event.preventDefault();
+      const query2 = String((_a2 = new FormData(form).get("q")) != null ? _a2 : "");
+      history.replaceState(null, "", query2 ? `?q=${encodeURIComponent(query2)}#produtos` : "#produtos");
+      syncSearchInputs(query2);
+      apply(ALL, query2);
+      scrollToCatalog();
+    });
+    document.addEventListener("click", (event) => {
+      if (!(event.target instanceof Element)) return;
+      const chip = event.target.closest(CHIP);
+      if (!chip || !chip.dataset.filter) return;
+      syncSearchInputs("");
+      history.replaceState(null, "", chip.dataset.filter === ALL ? "#produtos" : `${HASH_PREFIX}${chip.dataset.filter}`);
+      apply(chip.dataset.filter, "");
+    });
+    window.addEventListener("hashchange", () => {
+      const category2 = categoryFromHash();
+      if (category2 && catalog()) {
+        syncSearchInputs("");
+        apply(category2, "");
+        scrollToCatalog();
+      }
+    });
+    if (!catalog()) return;
+    const query = (_a = new URLSearchParams(location.search).get("q")) != null ? _a : "";
+    const category = categoryFromHash();
+    if (query || category) {
+      syncSearchInputs(query);
+      apply(query ? ALL : category != null ? category : ALL, query);
+      scrollToCatalog();
+    } else {
+      apply(ALL, "");
+    }
+  }
+
   // src/site/consent.ts
   var STORAGE_KEY = "gorila-consent-v1";
   var BANNER_CLASS = "ck";
@@ -222,5 +313,6 @@
   initScrollReveal();
   initMobileMenu();
   initCarousels();
+  initCatalogFilter();
   initConsent();
 })();

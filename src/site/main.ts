@@ -1,5 +1,6 @@
 /** Entrada de site.js: comportamentos comuns a todas as páginas. */
 import { initCarousels } from './carousel';
+import { initCatalogFilter } from './catalog-filter';
 import { initConsent } from './consent';
 import { initMobileMenu } from './menu';
 import { initScrollReveal } from './reveal';
@@ -14,4 +15,5 @@ markJavaScriptEnabled();
 initScrollReveal();
 initMobileMenu();
 initCarousels();
+initCatalogFilter();
 initConsent();
