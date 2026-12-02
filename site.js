@@ -302,6 +302,33 @@
     if ("IntersectionObserver" in window) observeOnScroll();
     else showAllImmediately();
   }
+  var STAGGER_SELECTOR = "[data-reveal]";
+  var STAGGER_ITEM_SELECTOR = "[data-reveal-item]";
+  var IN_CLASS = "is-in";
+  function initStaggerReveal() {
+    const targets = document.querySelectorAll(STAGGER_SELECTOR);
+    targets.forEach((target) => {
+      target.querySelectorAll(STAGGER_ITEM_SELECTOR).forEach((item, index) => {
+        item.style.setProperty("--i", String(Math.min(index, 8)));
+      });
+    });
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduced || !("IntersectionObserver" in window)) {
+      targets.forEach((target) => target.classList.add(IN_CLASS));
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (!entry.isIntersecting) return;
+          entry.target.classList.add(IN_CLASS);
+          observer.unobserve(entry.target);
+        });
+      },
+      { rootMargin: "0px 0px -12% 0px", threshold: 0.05 }
+    );
+    targets.forEach((target) => observer.observe(target));
+  }
 
   // src/site/main.ts
   function markJavaScriptEnabled() {
@@ -311,6 +338,7 @@
   }
   markJavaScriptEnabled();
   initScrollReveal();
+  initStaggerReveal();
   initMobileMenu();
   initCarousels();
   initCatalogFilter();

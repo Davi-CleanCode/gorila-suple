@@ -12,9 +12,9 @@
 .hd-link u{text-underline-offset:3px;color:#CDBFAE}
 .hd-link:hover u{color:#F1EADC}
 .hd-navwrap{border-top:1px solid rgba(241,234,220,.1)}
-.hd-nav{max-width:1240px;margin:0 auto;padding:0 clamp(20px,4vw,48px);min-height:52px;display:flex;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;white-space:nowrap;align-items:center;gap:6px clamp(16px,2.2vw,30px);font-size:13px;font-weight:700;letter-spacing:.07em;text-transform:uppercase}
+.hd-nav{font-family:'Barlow Condensed','Inter Tight',sans-serif!important;font-style:italic;max-width:1240px;margin:0 auto;padding:0 clamp(20px,4vw,48px);min-height:52px;display:flex;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;white-space:nowrap;align-items:center;gap:6px clamp(18px,2.4vw,34px);font-size:18px;font-weight:700;letter-spacing:.02em;text-transform:uppercase}
 .hd-nav a{display:inline-flex;align-items:center;gap:8px}
-@media (max-width:1100px){.hd-link--extra{display:none!important}.hd-nav{font-size:12px;letter-spacing:.05em}}
+@media (max-width:1100px){.hd-link--extra{display:none!important}.hd-nav{font-size:16px}}
 .hd-nav::-webkit-scrollbar{display:none}
 @media (max-width:760px){
   .hd-search{order:5;flex-basis:100%!important;height:44px}

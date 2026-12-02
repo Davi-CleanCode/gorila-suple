@@ -3,7 +3,7 @@ import { initCarousels } from './carousel';
 import { initCatalogFilter } from './catalog-filter';
 import { initConsent } from './consent';
 import { initMobileMenu } from './menu';
-import { initScrollReveal } from './reveal';
+import { initScrollReveal, initStaggerReveal } from './reveal';
 
 function markJavaScriptEnabled(): void {
   const root = document.documentElement;
@@ -13,6 +13,7 @@ function markJavaScriptEnabled(): void {
 
 markJavaScriptEnabled();
 initScrollReveal();
+initStaggerReveal();
 initMobileMenu();
 initCarousels();
 initCatalogFilter();
