@@ -2,7 +2,7 @@
 
 Site MVP da Final Form: curadoria de suplementos em São Paulo.
 
-Site estático em HTML + CSS, com a lógica em **TypeScript**. Páginas: `index`, `produto`, `carrinho`, `acessorios`, `vestuario`, `treinos`, `termos`, `privacidade`.
+Site estático em HTML + CSS, com a lógica em **TypeScript**. Páginas: `index`, `produto`, `carrinho`, `treinos`, `termos`, `privacidade`.
 
 ## Estrutura
 
@@ -11,7 +11,7 @@ src/
   core/      runtime de templates, saneamento (segurança) e montagem das páginas
   shared/    catálogo, dinheiro em centavos, quantidade e cores da marca
   site/      comportamentos comuns: animação de rolagem, menu mobile, carrossel, cookies (LGPD)
-  pages/     lógica de cada página dinâmica (produto, carrinho, acessórios)
+  pages/     lógica de cada página dinâmica (produto, carrinho)
 scripts/build.mjs   compila src/ para os .js da raiz
 ```
 

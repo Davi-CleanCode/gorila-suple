@@ -14,7 +14,6 @@ const PLAYBOOKS = {
 const ENTRIES = {
   'runtime': 'src/core/runtime.global.ts',
   'site': 'src/site/main.ts',
-  'acessorios.app': 'src/pages/acessorios.app.ts',
   'carrinho.app': 'src/pages/carrinho.app.ts',
   'produto.app': 'src/pages/produto.app.ts',
   ...Object.fromEntries(Object.entries(PLAYBOOKS).map(([dir, entry]) => [`${dir}/playbook`, entry])),
