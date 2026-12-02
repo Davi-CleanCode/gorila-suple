@@ -2,6 +2,8 @@
 import { initCarousels } from './carousel';
 import { initCatalogFilter } from './catalog-filter';
 import { initConsent } from './consent';
+import { initCylinders } from './cylinder';
+import { initFlipCards } from './flip';
 import { initMobileMenu } from './menu';
 import { initScrollReveal, initStaggerReveal } from './reveal';
 
@@ -17,4 +19,6 @@ initStaggerReveal();
 initMobileMenu();
 initCarousels();
 initCatalogFilter();
+initCylinders();
+initFlipCards();
 initConsent();

@@ -69,7 +69,7 @@
 @media (max-width:760px){.cats2{grid-template-columns:repeat(3,minmax(0,1fr));gap:22px 14px}.cat-name{font-size:16px}}
 
 /* Cards de produto e kit */
-.pc{position:relative;display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--line);border-radius:6px;overflow:hidden;transition:border-color .3s,transform .4s cubic-bezier(.2,.7,.2,1)}
+.pc{box-sizing:border-box;position:relative;display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--line);border-radius:6px;overflow:hidden;transition:border-color .3s,transform .4s cubic-bezier(.2,.7,.2,1)}
 .pc:hover{border-color:rgba(200,16,30,.6);transform:translateY(-4px)}
 .pc-img{position:relative;display:flex;aspect-ratio:1/1;align-items:center;justify-content:center;background:radial-gradient(70% 60% at 50% 45%,#3A0C13 0%,#1B070B 75%);color:var(--muted);font-size:13px;overflow:hidden}
 .pc-img img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .8s cubic-bezier(.2,.7,.2,1)}
@@ -80,7 +80,7 @@
 .pc-name{margin:0;font-family:var(--display);font-style:italic;font-weight:700;font-size:24px;line-height:1.02;text-transform:uppercase;color:var(--cream)}
 .pc-desc{font-size:14px;line-height:1.5;color:var(--muted)}
 .pc-foot{margin-top:auto;padding-top:14px;display:flex;align-items:flex-end;justify-content:space-between;gap:10px}
-.pc-price{font-family:var(--display);font-style:italic;font-weight:800;font-size:32px;line-height:.9}
+.pc-price{white-space:nowrap;font-family:var(--display);font-style:italic;font-weight:800;font-size:32px;line-height:.9}
 .pc-old{display:block;font-family:var(--body);font-style:normal;font-weight:500;font-size:13px;color:var(--muted);margin-bottom:4px}
 .home .carousel-track>.pc{flex:0 0 max(260px,calc((100% - 32px) / 3))!important;scroll-snap-align:start}
 .home .carousel-track{gap:16px}
@@ -145,3 +145,40 @@
 .ghost{transition:transform 1.4s cubic-bezier(.2,.7,.2,1)}
 .js .manifesto[data-reveal]:not(.is-in) .ghost{transform:translate(-8%,-50%)}
 @media (prefers-reduced-motion:reduce){.js [data-reveal],.js [data-reveal] [data-reveal-item]{opacity:1!important;transform:none!important;transition:none!important}.hero-car img,.cat-ring{animation:none!important}}
+
+/* Kits: foto com giro 3D (verso mostra o que vem no kit) */
+.flip{position:relative;aspect-ratio:1/1;perspective:1100px}
+.flip-inner{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .9s cubic-bezier(.2,.7,.2,1)}
+@media (hover:hover){.flip:hover .flip-inner{transform:rotateY(180deg)}}
+.flip.is-flipped .flip-inner{transform:rotateY(180deg)}
+.flip-face{position:absolute;inset:0;-webkit-backface-visibility:hidden;backface-visibility:hidden;overflow:hidden}
+.flip-front{aspect-ratio:auto}
+.flip-back{transform:rotateY(180deg);display:flex;flex-direction:column;justify-content:center;gap:14px;padding:clamp(20px,2.4vw,32px);background:radial-gradient(90% 80% at 80% 10%,#7A0A14 0%,#3A0C13 45%,#1B070B 100%);color:var(--cream)}
+.flip-back h4{margin:0;font-family:var(--display);font-style:italic;font-weight:800;font-size:28px;text-transform:uppercase;line-height:.95}
+.flip-back ul{margin:0;padding:0;list-style:none;display:grid;gap:0;border-top:1px solid rgba(239,230,216,.18)}
+.flip-back li{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid rgba(239,230,216,.18);font-size:15px}
+.flip-back li span{color:var(--muted);font-size:13px;white-space:nowrap}
+.flip-back p{margin:0;font-size:14px;color:#E7D3C6}
+.flip-btn{position:absolute;right:12px;bottom:12px;z-index:2;width:42px;height:42px;border-radius:50%;border:1px solid rgba(239,230,216,.35);background:rgba(18,4,7,.72);color:var(--cream);display:flex;align-items:center;justify-content:center;cursor:pointer;transition:background-color .2s,transform .3s}
+.flip-btn:hover{background:var(--red);transform:rotate(180deg)}
+.flip-btn:focus-visible{outline:2px solid var(--cream);outline-offset:2px}
+.flip-back .flip-btn{transform:none}
+@keyframes peek{0%{transform:none}38%{transform:rotateY(180deg)}68%{transform:rotateY(180deg)}100%{transform:none}}
+.js [data-reveal].is-in .flip-inner{animation:peek 2.2s cubic-bezier(.45,.05,.2,1);animation-delay:calc(var(--i,0) * 280ms + 450ms)}
+
+/* Catálogo: carrossel em cilindro 3D (sem JS continua em grade) */
+.cyl-nav{display:none}
+.cyl-on .cyl-stage{position:relative;perspective:1100px;perspective-origin:50% 35%;padding:8px 0 40px;overflow:hidden;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.cyl-on .cyl-stage:after{content:"";position:absolute;left:50%;bottom:6px;width:min(720px,90%);height:28px;transform:translateX(-50%);border-radius:50%;background:radial-gradient(closest-side,rgba(200,16,30,.35),transparent);filter:blur(6px);pointer-events:none}
+.cyl-on .cyl-ring{display:block!important;position:relative;margin:0 auto;transform-style:preserve-3d;transition:transform 1s cubic-bezier(.2,.7,.2,1)}
+.cyl-on .cyl-ring>.pc{position:absolute!important;top:0;left:0;-webkit-backface-visibility:hidden;backface-visibility:hidden;transition:opacity .7s,border-color .3s;cursor:grab}
+.cyl-on .cyl-ring>.pc:active{cursor:grabbing}
+.cyl-on .cyl-ring>.pc.is-front{border-color:rgba(200,16,30,.7);box-shadow:0 30px 60px -30px rgba(200,16,30,.6)}
+.cyl-on .cyl-ring>.pc[hidden]{display:none!important}
+.cyl-on .cyl-nav{display:flex;align-items:center;justify-content:center;gap:22px;margin-top:8px}
+.cyl-btn{width:54px;height:54px;border-radius:50%;border:1px solid rgba(239,230,216,.3);background:transparent;color:var(--cream);display:flex;align-items:center;justify-content:center;cursor:pointer;transition:background-color .2s,border-color .2s}
+.cyl-btn:hover{background:var(--red);border-color:var(--red)}
+.cyl-btn:focus-visible,.cyl:focus-visible{outline:2px solid var(--cream);outline-offset:4px}
+.cyl-count{min-width:70px;text-align:center;font-family:var(--display);font-style:italic;font-weight:800;font-size:24px}
+.cyl-hint{margin:10px 0 0;text-align:center;font-size:13px;color:var(--muted)}
+@media (prefers-reduced-motion:reduce){.cyl-on .cyl-ring,.flip-inner{transition:none!important;animation:none!important}}

@@ -236,6 +236,202 @@
     });
   }
 
+  // src/site/cylinder.ts
+  var ROOT = "[data-cylinder]";
+  var RING = "[data-cylinder-ring]";
+  var ITEM = "[data-cat]";
+  var PREV2 = "[data-cyl-prev]";
+  var NEXT2 = "[data-cyl-next]";
+  var COUNT2 = "[data-cyl-count]";
+  var ON_CLASS = "cyl-on";
+  var FRONT_CLASS = "is-front";
+  var AUTOPLAY_MS = 4500;
+  var DRAG_STEP_PX = 70;
+  function cardWidth(root) {
+    return root.clientWidth < 560 ? 210 : 280;
+  }
+  function visibleItems(ring) {
+    return Array.from(ring.querySelectorAll(ITEM)).filter((item) => !item.hidden);
+  }
+  function render(state) {
+    const { ring, items, step, radius } = state;
+    const n = items.length;
+    ring.style.transform = `translateZ(${-radius}px) rotateY(${-state.index * step}deg)`;
+    items.forEach((item, i) => {
+      let delta = state.loop ? ((i - state.index) * step % 360 + 540) % 360 - 180 : (i - state.index) * step;
+      if (n === 1) delta = 0;
+      const isFront = Math.abs(delta) < step / 2;
+      item.classList.toggle(FRONT_CLASS, isFront);
+      item.style.opacity = String(Math.max(0, 1 - Math.abs(delta) / 110));
+      item.querySelectorAll("a,button").forEach((el) => {
+        if (isFront) el.removeAttribute("tabindex");
+        else el.setAttribute("tabindex", "-1");
+      });
+      item.setAttribute("aria-hidden", String(!isFront));
+    });
+    const count = state.root.querySelector(COUNT2);
+    if (count) count.textContent = n ? `${(state.index % n + n) % n + 1} / ${n}` : "0 / 0";
+  }
+  function layout(state, resetIndex) {
+    const { root, ring } = state;
+    const width = cardWidth(root);
+    const items = visibleItems(ring);
+    const n = items.length;
+    state.items = items;
+    const maxStep = root.clientWidth < 560 ? 40 : 34;
+    state.loop = n > 1 && 360 / n <= maxStep;
+    state.step = n > 1 ? Math.min(360 / n, maxStep) : 0;
+    if (resetIndex) state.index = 0;
+    ring.querySelectorAll(ITEM).forEach((item) => {
+      item.style.width = `${width}px`;
+      item.style.transform = "";
+    });
+    const gap = 24;
+    state.radius = n <= 1 ? 0 : (width / 2 + gap / 2) / Math.tan(state.step * Math.PI / 360);
+    let height = 0;
+    items.forEach((item, i) => {
+      height = Math.max(height, item.offsetHeight);
+      item.style.transform = `rotateY(${i * state.step}deg) translateZ(${state.radius}px)`;
+    });
+    ring.style.width = `${width}px`;
+    ring.style.height = `${height}px`;
+    root.style.setProperty("--cyl-h", `${height}px`);
+    render(state);
+  }
+  function go(state, delta) {
+    const n = state.items.length;
+    if (n < 2) return;
+    state.index = state.loop ? state.index + delta : Math.max(0, Math.min(n - 1, state.index + delta));
+    render(state);
+  }
+  function stopAutoplay(state) {
+    state.userTouched = true;
+    if (state.timer !== void 0) window.clearInterval(state.timer);
+    state.timer = void 0;
+  }
+  function startAutoplay(state) {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    state.timer = window.setInterval(() => {
+      if (state.userTouched || document.visibilityState !== "visible") return;
+      const atEnd = !state.loop && state.index >= state.items.length - 1;
+      if (atEnd) {
+        state.index = 0;
+        render(state);
+      } else go(state, 1);
+    }, AUTOPLAY_MS);
+  }
+  function bindDrag(state) {
+    const { root } = state;
+    let startX = 0;
+    let dragging = false;
+    let moved = false;
+    root.addEventListener("pointerdown", (event) => {
+      if (event.target.closest(`${PREV2},${NEXT2}`)) return;
+      dragging = true;
+      moved = false;
+      startX = event.clientX;
+    });
+    root.addEventListener("pointermove", (event) => {
+      if (!dragging) return;
+      const dx = event.clientX - startX;
+      if (Math.abs(dx) >= DRAG_STEP_PX) {
+        stopAutoplay(state);
+        go(state, dx < 0 ? 1 : -1);
+        startX = event.clientX;
+        moved = true;
+      }
+    });
+    const end = () => {
+      dragging = false;
+    };
+    root.addEventListener("pointerup", end);
+    root.addEventListener("pointercancel", end);
+    root.addEventListener("pointerleave", end);
+    root.addEventListener(
+      "click",
+      (event) => {
+        if (moved) {
+          event.preventDefault();
+          event.stopPropagation();
+          moved = false;
+          return;
+        }
+        const item = event.target.closest(ITEM);
+        if (!item || item.classList.contains(FRONT_CLASS)) return;
+        event.preventDefault();
+        stopAutoplay(state);
+        const i = state.items.indexOf(item);
+        if (i < 0) return;
+        const n = state.items.length;
+        const current = (state.index % n + n) % n;
+        let delta = i - current;
+        if (state.loop) {
+          if (delta > n / 2) delta -= n;
+          if (delta < -n / 2) delta += n;
+        }
+        go(state, delta);
+      },
+      true
+    );
+  }
+  function initOne(root) {
+    var _a, _b, _c;
+    const ring = root.querySelector(RING);
+    if (!ring) return;
+    root.classList.add(ON_CLASS);
+    const state = { root, ring, index: 0, radius: 0, step: 0, items: [], timer: void 0, userTouched: false, loop: true };
+    layout(state, true);
+    (_a = root.querySelector(PREV2)) == null ? void 0 : _a.addEventListener("click", () => {
+      stopAutoplay(state);
+      go(state, -1);
+    });
+    (_b = root.querySelector(NEXT2)) == null ? void 0 : _b.addEventListener("click", () => {
+      stopAutoplay(state);
+      go(state, 1);
+    });
+    root.addEventListener("keydown", (event) => {
+      if (event.key === "ArrowLeft") {
+        stopAutoplay(state);
+        go(state, -1);
+      } else if (event.key === "ArrowRight") {
+        stopAutoplay(state);
+        go(state, 1);
+      }
+    });
+    root.addEventListener("mouseenter", () => stopAutoplay(state));
+    bindDrag(state);
+    new MutationObserver(() => layout(state, true)).observe(ring, { attributes: true, attributeFilter: ["hidden"], subtree: true });
+    let resizeFrame = 0;
+    window.addEventListener("resize", () => {
+      cancelAnimationFrame(resizeFrame);
+      resizeFrame = requestAnimationFrame(() => layout(state, false));
+    });
+    (_c = document.fonts) == null ? void 0 : _c.ready.then(() => layout(state, false));
+    startAutoplay(state);
+  }
+  function initCylinders() {
+    document.querySelectorAll(ROOT).forEach(initOne);
+  }
+
+  // src/site/flip.ts
+  var FLIP = "[data-flip]";
+  var TOGGLE = "[data-flip-toggle]";
+  var FLIPPED = "is-flipped";
+  function setFlipped(card, flipped) {
+    card.classList.toggle(FLIPPED, flipped);
+    card.querySelectorAll(TOGGLE).forEach((button) => button.setAttribute("aria-pressed", String(flipped)));
+  }
+  function initFlipCards() {
+    document.addEventListener("click", (event) => {
+      if (!(event.target instanceof Element)) return;
+      const card = event.target.closest(FLIP);
+      if (!card) return;
+      const toggle = event.target.closest(TOGGLE);
+      if (!toggle && event.target.closest("a")) return;
+      setFlipped(card, !card.classList.contains(FLIPPED));
+    });
+  }
+
   // src/site/menu.ts
   var MENU_BUTTON_SELECTOR = "[data-menu]";
   var OPEN_NAV_LINK_SELECTOR = "header.open .nav a";
@@ -342,5 +538,7 @@
   initMobileMenu();
   initCarousels();
   initCatalogFilter();
+  initCylinders();
+  initFlipCards();
   initConsent();
 })();
