@@ -549,7 +549,7 @@
   // src/playbook/plans/plan-corrida.ts
   var PLAN_CORRIDA = {
     id: "musculacao-corrida",
-    eyebrow: "Playbook Gorila · Endurance",
+    eyebrow: "Playbook Final Form · Endurance",
     title: "Musculação + Corrida",
     tagline: "Correr mais longe sem perder o shape.",
     intro: "Força para proteger as articulações e manter a massa muscular, mais tiros, rodagem e longão para evoluir o pace. Tudo encaixado na mesma semana.",

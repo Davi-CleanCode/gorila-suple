@@ -511,7 +511,7 @@
   ];
   var PLAN_40 = {
     id: "musculacao-40",
-    eyebrow: "Playbook Gorila · 40+",
+    eyebrow: "Playbook Final Form · 40+",
     title: "Musculação 40+",
     tagline: "O tempo não tira o seu melhor. Refina.",
     intro: "Quatro treinos por semana, recuperação planejada e progressão no seu ritmo. Tudo pensado para ganhar força e massa muscular cuidando de ombro, joelho e lombar.",

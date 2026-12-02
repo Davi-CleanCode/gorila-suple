@@ -10,7 +10,7 @@ const TEMPLATE_SELECTOR = 'tpl';
 
 function runtime(): GorilaRuntimeApi {
   if (!window.GorilaRuntime) {
-    throw new Error('[Gorila] runtime.js precisa ser carregado antes do script da página.');
+    throw new Error('[Final Form] runtime.js precisa ser carregado antes do script da página.');
   }
   return window.GorilaRuntime;
 }

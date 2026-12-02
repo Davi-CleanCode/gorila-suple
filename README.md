@@ -1,6 +1,6 @@
-# Gorila Suple
+# Final Form
 
-Site MVP da Gorila Suple: curadoria de suplementos em São Paulo.
+Site MVP da Final Form: curadoria de suplementos em São Paulo.
 
 Site estático em HTML + CSS, com a lógica em **TypeScript**. Páginas: `index`, `produto`, `carrinho`, `acessorios`, `vestuario`, `treinos`, `termos`, `privacidade`.
 

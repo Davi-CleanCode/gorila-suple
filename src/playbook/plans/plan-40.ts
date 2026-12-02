@@ -13,7 +13,7 @@ const STANDARD_WARMUP = [
 
 export const PLAN_40 = {
   id: 'musculacao-40',
-  eyebrow: 'Playbook Gorila · 40+',
+  eyebrow: 'Playbook Final Form · 40+',
   title: 'Musculação 40+',
   tagline: 'O tempo não tira o seu melhor. Refina.',
   intro:

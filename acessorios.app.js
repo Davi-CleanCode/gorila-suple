@@ -7,7 +7,7 @@
   var TEMPLATE_SELECTOR = "tpl";
   function runtime() {
     if (!window.GorilaRuntime) {
-      throw new Error("[Gorila] runtime.js precisa ser carregado antes do script da página.");
+      throw new Error("[Final Form] runtime.js precisa ser carregado antes do script da página.");
     }
     return window.GorilaRuntime;
   }
@@ -38,12 +38,12 @@
   // src/pages/acessorios.app.ts
   var FILTERS = ["Todos", "Pegada", "Estabilidade", "Hidratação"];
   var ACCESSORIES = [
-    { category: "Hidratação", name: "Coqueteleira Gorila 700 ml", description: "Com a marca Gorila, tampa rosqueável e mola misturadora" },
+    { category: "Hidratação", name: "Coqueteleira Final Form 700 ml", description: "Com a marca Final Form, tampa rosqueável e mola misturadora" },
     { category: "Estabilidade", name: "Cinto de musculação", description: "Mais firmeza no tronco em agachamento e levantamento terra" },
     { category: "Pegada", name: "Strap de pegada", description: "Para segurar a carga nas puxadas e no terra sem a pegada falhar antes" },
     { category: "Estabilidade", name: "Munhequeira", description: "Firmeza no punho em supino e desenvolvimento" },
     { category: "Estabilidade", name: "Joelheira de compressão", description: "Compressão e aquecimento para treinos de perna" },
-    { category: "Hidratação", name: "Porta-cápsulas Gorila", description: "Organiza as cápsulas do dia na bolsa de treino" }
+    { category: "Hidratação", name: "Porta-cápsulas Final Form", description: "Organiza as cápsulas do dia na bolsa de treino" }
   ];
   function matchesFilter(item, filter) {
     return filter === "Todos" || item.category === filter;

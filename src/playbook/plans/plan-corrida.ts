@@ -7,7 +7,7 @@ import { BASE_GLOSSARY, BASE_SAFETY, RUN_GLOSSARY, RUN_WARMUP, STRENGTH_WARMUP }
 
 export const PLAN_CORRIDA = {
   id: 'musculacao-corrida',
-  eyebrow: 'Playbook Gorila · Endurance',
+  eyebrow: 'Playbook Final Form · Endurance',
   title: 'Musculação + Corrida',
   tagline: 'Correr mais longe sem perder o shape.',
   intro:

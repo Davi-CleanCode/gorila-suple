@@ -536,7 +536,7 @@
   // src/playbook/plans/plan-musculacao.ts
   var PLAN_MUSCULACAO = {
     id: "musculacao",
-    eyebrow: "Playbook Gorila · Hipertrofia",
+    eyebrow: "Playbook Final Form · Hipertrofia",
     title: "Musculação",
     tagline: "Divisão clara. Carga subindo. Shape respondendo.",
     intro: "Cinco treinos por semana, um grupo muscular por vez, com progressão de carga planejada. Serve para bulking e para cutting: quem muda é a dieta, o treino segue pesado.",

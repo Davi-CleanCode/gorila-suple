@@ -549,7 +549,7 @@
   // src/playbook/plans/plan-hyrox.ts
   var PLAN_HYROX = {
     id: "musculacao-hyrox",
-    eyebrow: "Playbook Gorila · Híbrido",
+    eyebrow: "Playbook Final Form · Híbrido",
     title: "Musculação + Hyrox",
     tagline: "Força de academia. Fôlego de prova.",
     intro: "Dois treinos de força com as estações do Hyrox, um de tiros, um simulado de prova e uma corrida longa por semana. Você chega na largada forte e acostumado a correr cansado.",

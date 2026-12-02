@@ -7,7 +7,7 @@ import { BASE_GLOSSARY, BASE_SAFETY, RUN_GLOSSARY, RUN_WARMUP, STRENGTH_WARMUP }
 
 export const PLAN_HYROX = {
   id: 'musculacao-hyrox',
-  eyebrow: 'Playbook Gorila · Híbrido',
+  eyebrow: 'Playbook Final Form · Híbrido',
   title: 'Musculação + Hyrox',
   tagline: 'Força de academia. Fôlego de prova.',
   intro:

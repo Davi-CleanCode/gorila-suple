@@ -7,7 +7,7 @@ import { BASE_GLOSSARY, BASE_SAFETY, STRENGTH_WARMUP } from './shared';
 
 export const PLAN_MUSCULACAO = {
   id: 'musculacao',
-  eyebrow: 'Playbook Gorila · Hipertrofia',
+  eyebrow: 'Playbook Final Form · Hipertrofia',
   title: 'Musculação',
   tagline: 'Divisão clara. Carga subindo. Shape respondendo.',
   intro:

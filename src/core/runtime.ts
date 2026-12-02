@@ -1,5 +1,5 @@
 /**
- * Gorila Suple – mini runtime de templates.
+ * Final Form – mini runtime de templates.
  * Renderiza {{campos}}, <sc-for>, <sc-if> e handlers onX="{{fn}}" a partir de um <template>.
  */
 import {
