@@ -69,7 +69,7 @@
 @media (max-width:760px){.cats2{grid-template-columns:repeat(3,minmax(0,1fr));gap:22px 14px}.cat-name{font-size:16px}}
 
 /* Cards de produto e kit */
-.pc{box-sizing:border-box;position:relative;display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--line);border-radius:6px;overflow:hidden;transition:border-color .3s,transform .4s cubic-bezier(.2,.7,.2,1)}
+.pc{box-sizing:border-box;color:var(--cream);position:relative;display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--line);border-radius:6px;overflow:hidden;transition:border-color .3s,transform .4s cubic-bezier(.2,.7,.2,1)}
 .pc:hover{border-color:rgba(200,16,30,.6);transform:translateY(-4px)}
 .pc-img{position:relative;display:flex;aspect-ratio:1/1;align-items:center;justify-content:center;background:radial-gradient(70% 60% at 50% 45%,#3A0C13 0%,#1B070B 75%);color:var(--muted);font-size:13px;overflow:hidden}
 .pc-img img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .8s cubic-bezier(.2,.7,.2,1)}
@@ -182,3 +182,44 @@
 .cyl-count{min-width:70px;text-align:center;font-family:var(--display);font-style:italic;font-weight:800;font-size:24px}
 .cyl-hint{margin:10px 0 0;text-align:center;font-size:13px;color:var(--muted)}
 @media (prefers-reduced-motion:reduce){.cyl-on .cyl-ring,.flip-inner{transition:none!important;animation:none!important}}
+
+/* Seções creme (paleta: creme #EFE6D8 e papel #F6F1E8 com texto #1D1512) */
+.sec--cream{background:#EFE6D8;color:#1D1512}
+.sec--paper{background:#F6F1E8;color:#1D1512}
+:is(.sec--cream,.sec--paper) .lede,:is(.sec--cream,.sec--paper) .cyl-hint{color:#6A5A4E}
+:is(.sec--cream,.sec--paper) .link-more{color:#1D1512}
+:is(.sec--cream,.sec--paper) .cta--ghost{color:#1D1512;box-shadow:inset 0 0 0 1.5px rgba(29,21,18,.4)}
+:is(.sec--cream,.sec--paper) .cta--ghost:hover{background:rgba(29,21,18,.06)}
+:is(.sec--cream,.sec--paper) .facts{border-top-color:rgba(29,21,18,.16)}
+:is(.sec--cream,.sec--paper) .facts li{border-bottom-color:rgba(29,21,18,.16);color:#6A5A4E}
+:is(.sec--cream,.sec--paper) .facts b{color:#1D1512}
+:is(.sec--cream,.sec--paper) .ghost{-webkit-text-stroke-color:rgba(29,21,18,.08)}
+:is(.sec--cream,.sec--paper) .cat{color:#1D1512}
+:is(.sec--cream,.sec--paper) .cat-ring{box-shadow:0 24px 40px -22px rgba(90,15,24,.6)}
+:is(.sec--cream,.sec--paper) .chips2 .chip{color:#1D1512;border-color:rgba(29,21,18,.22)}
+:is(.sec--cream,.sec--paper) .chips2 .chip:hover{border-color:rgba(29,21,18,.5)}
+:is(.sec--cream,.sec--paper) .chips2 .chip[aria-pressed="true"]{background:#1D1512;border-color:#1D1512;color:#EFE6D8}
+:is(.sec--cream,.sec--paper) .perks2{border-color:rgba(29,21,18,.14)}
+:is(.sec--cream,.sec--paper) .perk2+.perk2{border-color:rgba(29,21,18,.14)}
+:is(.sec--cream,.sec--paper) .perk2 strong{color:#1D1512}
+:is(.sec--cream,.sec--paper) .perk2 span{color:#6A5A4E}
+:is(.sec--cream,.sec--paper) .sac dl,:is(.sec--cream,.sec--paper) .sac dl>div{border-color:rgba(29,21,18,.16)}
+:is(.sec--cream,.sec--paper) .sac dt{color:#6A5A4E}
+:is(.sec--cream,.sec--paper) .empty{border-color:rgba(29,21,18,.25);color:#6A5A4E}
+:is(.sec--cream,.sec--paper) .empty a{color:#1D1512}
+:is(.sec--cream,.sec--paper) .cyl-btn{color:#1D1512;border-color:rgba(29,21,18,.3)}
+:is(.sec--cream,.sec--paper) .cyl-btn:hover{color:#fff}
+:is(.sec--cream,.sec--paper) :is(.cta,.link-more,.cat,.cyl,.cyl-btn,.chip):focus-visible{outline-color:#1D1512}
+@media (max-width:980px){:is(.sec--cream,.sec--paper) .perk2:nth-child(n+3){border-top-color:rgba(29,21,18,.14)}}
+
+/* Produtos que surgem conforme a rolagem: a seção fica fixa e o scroll gira o cilindro */
+.cyl-scroll-on{height:calc(100vh + (var(--n,5) - 1) * 60vh);padding:0!important;scroll-margin-top:0!important}
+.cyl-scroll-on .cyl-sticky{position:sticky;top:var(--hd-h,0px);min-height:calc(100vh - var(--hd-h,0px));display:flex;flex-direction:column;justify-content:center;padding:20px 0 12px;box-sizing:border-box}
+.cyl-scroll-on .sec-head{margin-bottom:14px}
+.cyl-scroll-on .chips2{margin-bottom:6px}
+.cyl-scroll-on .cyl-ring{transition:transform .45s cubic-bezier(.2,.7,.2,1)}
+.cyl-scroll-on .cyl-ring>.pc{transition:opacity .35s,border-color .3s;cursor:pointer}
+.cyl-scroll-on .cyl-stage{padding-bottom:28px}
+.cyl-scroll-on .cyl-hint{margin-top:4px}
+@media (max-height:900px){.cyl-scroll-on .pc-desc{display:none}.cyl-scroll-on .sec-head .lede{display:none}}
+@media (max-width:760px){.cyl-scroll-on .sec-head .lede{display:none}.cyl-scroll-on .cyl-hint{display:none}}

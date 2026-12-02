@@ -262,7 +262,13 @@
       if (n === 1) delta = 0;
       const isFront = Math.abs(delta) < step / 2;
       item.classList.toggle(FRONT_CLASS, isFront);
-      item.style.opacity = String(Math.max(0, 1 - Math.abs(delta) / 110));
+      if (state.scrollSection && step > 0) {
+        const steps = delta / step;
+        const fade = steps > 0 ? 1 - Math.max(0, steps - 0.15) / 1.1 : 1 - Math.max(0, -steps - 0.6) / 1.4;
+        item.style.opacity = String(Math.max(0, Math.min(1, fade)));
+      } else {
+        item.style.opacity = String(Math.max(0, 1 - Math.abs(delta) / 110));
+      }
       item.querySelectorAll("a,button").forEach((el) => {
         if (isFront) el.removeAttribute("tabindex");
         else el.setAttribute("tabindex", "-1");
@@ -270,7 +276,8 @@
       item.setAttribute("aria-hidden", String(!isFront));
     });
     const count = state.root.querySelector(COUNT2);
-    if (count) count.textContent = n ? `${(state.index % n + n) % n + 1} / ${n}` : "0 / 0";
+    const shown = Math.round(state.index);
+    if (count) count.textContent = n ? `${(shown % n + n) % n + 1} / ${n}` : "0 / 0";
   }
   function layout(state, resetIndex) {
     const { root, ring } = state;
@@ -279,7 +286,7 @@
     const n = items.length;
     state.items = items;
     const maxStep = root.clientWidth < 560 ? 40 : 34;
-    state.loop = n > 1 && 360 / n <= maxStep;
+    state.loop = !state.scrollSection && n > 1 && 360 / n <= maxStep;
     state.step = n > 1 ? Math.min(360 / n, maxStep) : 0;
     if (resetIndex) state.index = 0;
     ring.querySelectorAll(ITEM).forEach((item) => {
@@ -296,11 +303,39 @@
     ring.style.width = `${width}px`;
     ring.style.height = `${height}px`;
     root.style.setProperty("--cyl-h", `${height}px`);
+    if (state.scrollSection) {
+      state.scrollSection.style.setProperty("--n", String(Math.max(1, n)));
+      const header = document.querySelector("header");
+      state.scrollSection.style.setProperty("--hd-h", `${header ? header.offsetHeight : 0}px`);
+      syncWithScroll(state);
+    }
     render(state);
+  }
+  function scrollRange(section) {
+    return Math.max(1, section.offsetHeight - window.innerHeight);
+  }
+  function syncWithScroll(state) {
+    const section = state.scrollSection;
+    if (!section) return;
+    const n = state.items.length;
+    const progress = Math.min(1, Math.max(0, -section.getBoundingClientRect().top / scrollRange(section)));
+    state.index = n > 1 ? progress * (n - 1) : 0;
+  }
+  function scrollToIndex(state, target) {
+    const section = state.scrollSection;
+    const n = state.items.length;
+    if (!section || n < 2) return;
+    const index = Math.max(0, Math.min(n - 1, target));
+    const top = section.getBoundingClientRect().top + window.scrollY + index / (n - 1) * scrollRange(section);
+    window.scrollTo({ top, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   }
   function go(state, delta) {
     const n = state.items.length;
     if (n < 2) return;
+    if (state.scrollSection) {
+      scrollToIndex(state, Math.round(state.index) + delta);
+      return;
+    }
     state.index = state.loop ? state.index + delta : Math.max(0, Math.min(n - 1, state.index + delta));
     render(state);
   }
@@ -310,6 +345,7 @@
     state.timer = void 0;
   }
   function startAutoplay(state) {
+    if (state.scrollSection) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     state.timer = window.setInterval(() => {
       if (state.userTouched || document.visibilityState !== "visible") return;
@@ -326,6 +362,7 @@
     let dragging = false;
     let moved = false;
     root.addEventListener("pointerdown", (event) => {
+      if (state.scrollSection) return;
       if (event.target.closest(`${PREV2},${NEXT2}`)) return;
       dragging = true;
       moved = false;
@@ -363,6 +400,10 @@
         const i = state.items.indexOf(item);
         if (i < 0) return;
         const n = state.items.length;
+        if (state.scrollSection) {
+          scrollToIndex(state, i);
+          return;
+        }
         const current = (state.index % n + n) % n;
         let delta = i - current;
         if (state.loop) {
@@ -379,7 +420,9 @@
     const ring = root.querySelector(RING);
     if (!ring) return;
     root.classList.add(ON_CLASS);
-    const state = { root, ring, index: 0, radius: 0, step: 0, items: [], timer: void 0, userTouched: false, loop: true };
+    const scrollSection = root.closest("[data-cylinder-scroll]");
+    if (scrollSection) scrollSection.classList.add("cyl-scroll-on");
+    const state = { root, ring, index: 0, radius: 0, step: 0, items: [], timer: void 0, userTouched: false, loop: true, scrollSection };
     layout(state, true);
     (_a = root.querySelector(PREV2)) == null ? void 0 : _a.addEventListener("click", () => {
       stopAutoplay(state);
@@ -407,6 +450,20 @@
       resizeFrame = requestAnimationFrame(() => layout(state, false));
     });
     (_c = document.fonts) == null ? void 0 : _c.ready.then(() => layout(state, false));
+    if (scrollSection) {
+      let scrollFrame = 0;
+      window.addEventListener(
+        "scroll",
+        () => {
+          cancelAnimationFrame(scrollFrame);
+          scrollFrame = requestAnimationFrame(() => {
+            syncWithScroll(state);
+            render(state);
+          });
+        },
+        { passive: true }
+      );
+    }
     startAutoplay(state);
   }
   function initCylinders() {

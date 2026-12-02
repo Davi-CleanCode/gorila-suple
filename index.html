@@ -14,7 +14,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@1,600;1,700;1,800&amp;family=Gloock&amp;family=Inter+Tight:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/carousel.css">
 <link rel="stylesheet" href="assets/layout.css?v=5">
-<link rel="stylesheet" href="assets/home.css?v=5">
+<link rel="stylesheet" href="assets/home.css?v=7">
 <style>
 body{margin:0;background:#F6F1E8}
 a{color:inherit;text-decoration:none}
@@ -99,14 +99,14 @@ img{max-width:100%}
 </div>
 </section>
 
-<section aria-label="Benefícios" class="wrap" style="padding-top: 8px; padding-bottom: 8px">
-<div class="perks2" data-reveal="stagger">
+<section aria-label="Benefícios" class="sec--cream"><div class="wrap">
+<div class="perks2" data-reveal="stagger" style="border-top: 0; border-bottom: 0">
 <div class="perk2" data-reveal-item><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.5"/></svg><div><strong>Kits com 10% OFF</strong><span>Combinações prontas por objetivo</span></div></div>
 <div class="perk2" data-reveal-item><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h11v10H3z"/><path d="M14 9h4l3 3v4h-7"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/></svg><div><strong>Entrega rápida em SP</strong><span>Motoboy na capital</span></div></div>
 <div class="perk2" data-reveal-item><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="m9 12 2 2 4-4"/></svg><div><strong>Original com nota</strong><span>Distribuidor autorizado</span></div></div>
 <div class="perk2" data-reveal-item><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="M2.5 10h19M6 15h4"/></svg><div><strong>Pix ou cartão</strong><span>Pagamento protegido</span></div></div>
 </div>
-</section>
+</div></section>
 
 <section class="sec" aria-labelledby="destaque-t">
 <div class="wrap">
@@ -124,7 +124,7 @@ img{max-width:100%}
 </div>
 </section>
 
-<section class="sec sec--surface" aria-labelledby="cat-t">
+<section class="sec sec--cream" aria-labelledby="cat-t">
 <div class="wrap">
 <div class="sec-head" data-reveal="left"><div><h2 id="cat-t" class="t-display t-m slash">Compre por categoria</h2></div></div>
 <div class="cats2" data-reveal="stagger">
@@ -184,7 +184,7 @@ img{max-width:100%}
 </div>
 </section>
 
-<section class="sec sec--surface manifesto" aria-labelledby="pq-t" data-reveal>
+<section class="sec sec--cream manifesto" aria-labelledby="pq-t" data-reveal>
 <span class="ghost" aria-hidden="true">Final Form</span>
 <div class="wrap split">
 <div>
@@ -202,8 +202,8 @@ img{max-width:100%}
 </div>
 </section>
 
-<section id="produtos" class="sec" aria-labelledby="prod-t" style="scroll-margin-top: 150px">
-<div class="wrap">
+<section id="produtos" class="sec sec--paper" data-cylinder-scroll aria-labelledby="prod-t" style="scroll-margin-top: 150px">
+<div class="cyl-sticky"><div class="wrap">
 <div class="sec-head" data-reveal="left"><div><h2 id="prod-t" class="t-display t-m slash">Todos os produtos</h2><p class="lede" data-catalog-count>5 produtos</p></div></div>
 <div class="chips2" role="group" aria-label="Filtrar por categoria">
 <button type="button" class="chip" data-filter="todos" aria-pressed="true">Todos</button>
@@ -248,10 +248,10 @@ img{max-width:100%}
 <span class="cyl-count" data-cyl-count aria-live="polite">1 / 5</span>
 <button type="button" class="cyl-btn" data-cyl-next aria-label="Próximo produto"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
 </div>
-<p class="cyl-hint">Arraste para girar ou toque num produto do lado.</p>
+<p class="cyl-hint">Role a página para ver os próximos produtos.</p>
 </div>
 <p class="empty" data-catalog-empty hidden>Nenhum produto com esse nome. Tente outra palavra ou <a href="#sac">fale com o atendimento</a>.</p>
-</div>
+</div></div>
 </section>
 
 <section class="band band--plain" aria-labelledby="treino-t">
@@ -264,7 +264,7 @@ img{max-width:100%}
 </div>
 </section>
 
-<section class="sec" aria-labelledby="linha-t">
+<section class="sec sec--cream" aria-labelledby="linha-t">
 <div class="wrap split split--rev">
 <div data-reveal>
 <h2 id="linha-t" class="t-display t-l">Linha própria Final Form</h2>
@@ -286,7 +286,7 @@ img{max-width:100%}
 </div>
 </section>
 
-<section id="sac" class="sec" aria-labelledby="sac-t">
+<section id="sac" class="sec sec--cream" aria-labelledby="sac-t">
 <div class="wrap sac" data-reveal>
 <div><h2 id="sac-t" class="t-display t-l">Fale com a Final Form</h2><p class="lede">Pedidos, entregas, trocas e dúvidas sobre a loja.</p></div>
 <dl>

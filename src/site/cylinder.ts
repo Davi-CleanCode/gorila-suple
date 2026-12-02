@@ -26,6 +26,8 @@ interface CylinderState {
   userTouched: boolean;
   /** true quando os cards fecham a volta completa; false quando formam só um arco (catálogo pequeno). */
   loop: boolean;
+  /** Seção que gira o cilindro conforme a rolagem da página (null = controle manual). */
+  scrollSection: HTMLElement | null;
 }
 
 function cardWidth(root: HTMLElement): number {
@@ -47,7 +49,14 @@ function render(state: CylinderState): void {
     if (n === 1) delta = 0;
     const isFront = Math.abs(delta) < step / 2;
     item.classList.toggle(FRONT_CLASS, isFront);
-    item.style.opacity = String(Math.max(0, 1 - Math.abs(delta) / 110));
+    if (state.scrollSection && step > 0) {
+      // Na rolagem, o próximo produto vai surgindo e os anteriores somem aos poucos
+      const steps = delta / step;
+      const fade = steps > 0 ? 1 - Math.max(0, steps - 0.15) / 1.1 : 1 - Math.max(0, -steps - 0.6) / 1.4;
+      item.style.opacity = String(Math.max(0, Math.min(1, fade)));
+    } else {
+      item.style.opacity = String(Math.max(0, 1 - Math.abs(delta) / 110));
+    }
     // Só o card da frente recebe foco pelo teclado
     item.querySelectorAll<HTMLElement>('a,button').forEach((el) => {
       if (isFront) el.removeAttribute('tabindex');
@@ -57,7 +66,8 @@ function render(state: CylinderState): void {
   });
 
   const count = state.root.querySelector<HTMLElement>(COUNT);
-  if (count) count.textContent = n ? `${(((state.index % n) + n) % n) + 1} / ${n}` : '0 / 0';
+  const shown = Math.round(state.index);
+  if (count) count.textContent = n ? `${(((shown % n) + n) % n) + 1} / ${n}` : '0 / 0';
 }
 
 function layout(state: CylinderState, resetIndex: boolean): void {
@@ -68,7 +78,7 @@ function layout(state: CylinderState, resetIndex: boolean): void {
   state.items = items;
   // Ângulo fixo entre cards: com poucos produtos vira um arco de cilindro (laterais bem visíveis)
   const maxStep = root.clientWidth < 560 ? 40 : 34;
-  state.loop = n > 1 && 360 / n <= maxStep;
+  state.loop = !state.scrollSection && n > 1 && 360 / n <= maxStep;
   state.step = n > 1 ? Math.min(360 / n, maxStep) : 0;
   if (resetIndex) state.index = 0;
 
@@ -89,12 +99,44 @@ function layout(state: CylinderState, resetIndex: boolean): void {
   ring.style.width = `${width}px`;
   ring.style.height = `${height}px`;
   root.style.setProperty('--cyl-h', `${height}px`);
+  if (state.scrollSection) {
+    state.scrollSection.style.setProperty('--n', String(Math.max(1, n)));
+    const header = document.querySelector('header');
+    state.scrollSection.style.setProperty('--hd-h', `${header ? header.offsetHeight : 0}px`);
+    syncWithScroll(state);
+  }
   render(state);
+}
+
+/** Converte a posição de rolagem dentro da seção em posição do cilindro (0 → primeiro, 1 → último). */
+function scrollRange(section: HTMLElement): number {
+  return Math.max(1, section.offsetHeight - window.innerHeight);
+}
+
+function syncWithScroll(state: CylinderState): void {
+  const section = state.scrollSection;
+  if (!section) return;
+  const n = state.items.length;
+  const progress = Math.min(1, Math.max(0, -section.getBoundingClientRect().top / scrollRange(section)));
+  state.index = n > 1 ? progress * (n - 1) : 0;
+}
+
+function scrollToIndex(state: CylinderState, target: number): void {
+  const section = state.scrollSection;
+  const n = state.items.length;
+  if (!section || n < 2) return;
+  const index = Math.max(0, Math.min(n - 1, target));
+  const top = section.getBoundingClientRect().top + window.scrollY + (index / (n - 1)) * scrollRange(section);
+  window.scrollTo({ top, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
 }
 
 function go(state: CylinderState, delta: number): void {
   const n = state.items.length;
   if (n < 2) return;
+  if (state.scrollSection) {
+    scrollToIndex(state, Math.round(state.index) + delta);
+    return;
+  }
   state.index = state.loop ? state.index + delta : Math.max(0, Math.min(n - 1, state.index + delta));
   render(state);
 }
@@ -106,6 +148,7 @@ function stopAutoplay(state: CylinderState): void {
 }
 
 function startAutoplay(state: CylinderState): void {
+  if (state.scrollSection) return;
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   state.timer = window.setInterval(() => {
     if (state.userTouched || document.visibilityState !== 'visible') return;
@@ -124,6 +167,7 @@ function bindDrag(state: CylinderState): void {
   let moved = false;
 
   root.addEventListener('pointerdown', (event) => {
+    if (state.scrollSection) return;
     if ((event.target as Element).closest(`${PREV},${NEXT}`)) return;
     dragging = true;
     moved = false;
@@ -163,6 +207,10 @@ function bindDrag(state: CylinderState): void {
       const i = state.items.indexOf(item);
       if (i < 0) return;
       const n = state.items.length;
+      if (state.scrollSection) {
+        scrollToIndex(state, i);
+        return;
+      }
       const current = ((state.index % n) + n) % n;
       let delta = i - current;
       if (state.loop) {
@@ -179,7 +227,9 @@ function initOne(root: HTMLElement): void {
   const ring = root.querySelector<HTMLElement>(RING);
   if (!ring) return;
   root.classList.add(ON_CLASS);
-  const state: CylinderState = { root, ring, index: 0, radius: 0, step: 0, items: [], timer: undefined, userTouched: false, loop: true };
+  const scrollSection = root.closest<HTMLElement>('[data-cylinder-scroll]');
+  if (scrollSection) scrollSection.classList.add('cyl-scroll-on');
+  const state: CylinderState = { root, ring, index: 0, radius: 0, step: 0, items: [], timer: undefined, userTouched: false, loop: true, scrollSection };
 
   layout(state, true);
   root.querySelector(PREV)?.addEventListener('click', () => {
@@ -210,6 +260,20 @@ function initOne(root: HTMLElement): void {
     resizeFrame = requestAnimationFrame(() => layout(state, false));
   });
   document.fonts?.ready.then(() => layout(state, false));
+  if (scrollSection) {
+    let scrollFrame = 0;
+    window.addEventListener(
+      'scroll',
+      () => {
+        cancelAnimationFrame(scrollFrame);
+        scrollFrame = requestAnimationFrame(() => {
+          syncWithScroll(state);
+          render(state);
+        });
+      },
+      { passive: true },
+    );
+  }
   startAutoplay(state);
 }
 
