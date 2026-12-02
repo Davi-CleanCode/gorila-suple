@@ -118,6 +118,9 @@
 .band:before{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(90deg,rgba(18,4,7,.96) 0%,rgba(18,4,7,.75) 45%,rgba(18,4,7,.15) 100%)}
 .band>.wrap{position:relative;z-index:2;width:100%}
 
+.band--plain{min-height:0;background:radial-gradient(60% 120% at 85% 50%,#4A0E17 0%,#22070C 45%,var(--ink) 100%);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.band--plain:before{display:none}
+
 /* SAC */
 .sac{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:clamp(32px,6vw,96px);align-items:end}
 .sac dl{margin:0;display:grid;gap:0;border-top:1px solid var(--line)}
