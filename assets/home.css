@@ -223,3 +223,7 @@
 .cyl-scroll-on .cyl-hint{margin-top:4px}
 @media (max-height:900px){.cyl-scroll-on .pc-desc{display:none}.cyl-scroll-on .sec-head .lede{display:none}}
 @media (max-width:760px){.cyl-scroll-on .sec-head .lede{display:none}.cyl-scroll-on .cyl-hint{display:none}}
+
+/* Fotos de produto (PNG/WebP com fundo transparente do catálogo da distribuidora) */
+.pc-img img.pc-photo{width:74%;height:74%;object-fit:contain;filter:drop-shadow(0 22px 24px rgba(0,0,0,.5))}
+.pc:hover .pc-img img.pc-photo{transform:scale(1.06) rotate(-2deg)}
