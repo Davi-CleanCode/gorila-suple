@@ -1,6 +1,7 @@
 /** Entrada de site.js: comportamentos comuns a todas as páginas. */
 import { initCarousels } from './carousel';
 import { initCatalogFilter } from './catalog-filter';
+import { initCartButtons } from './cart-buttons';
 import { initConsent } from './consent';
 import { initCylinders } from './cylinder';
 import { initFlipCards } from './flip';
@@ -19,6 +20,7 @@ initStaggerReveal();
 initMobileMenu();
 initCarousels();
 initCatalogFilter();
+initCartButtons();
 initCylinders();
 initFlipCards();
 initConsent();

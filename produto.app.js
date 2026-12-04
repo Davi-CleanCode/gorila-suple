@@ -44,12 +44,98 @@
     preTreino: { id: "pre", brand: "Darkness", name: "Pré-treino Évora XT 300g", price: cents(9990) }
   };
 
+  // api/_catalog.mjs
+  var CATALOG = Object.freeze({
+    cre: { id: "cre", kind: "product", brand: "Integralmédica", name: "Creatina Hardcore 300g", price: 6e3, image: "assets/produtos/creatina-hardcore-300g.webp" },
+    whey: { id: "whey", kind: "product", brand: "Synthesize", name: "Whey 100% Concentrado 907g", price: 12990, image: "assets/produtos/whey-synthesize-907g.webp" },
+    pre: { id: "pre", kind: "product", brand: "Darkness", name: "Pré-treino Évora XT 300g", price: 9990 },
+    bope: { id: "bope", kind: "product", brand: "Black Skull", name: "Pré-treino B.O.P.E 300g", price: 5e3, image: "assets/produtos/bope-black-skull-300g.webp" },
+    crisp: { id: "crisp", kind: "product", brand: "Integralmédica", name: "Protein Crisp Bar 45g", price: 990, image: "assets/produtos/protein-crisp-bar.webp" },
+    "kit-alta": {
+      id: "kit-alta",
+      kind: "kit",
+      brand: "Kit com 10% OFF",
+      name: "Kit Alta Performance",
+      price: 26082,
+      image: "assets/whey-bag.jpg",
+      includes: ["Pré-treino Évora XT 300g", "Creatina Hardcore 300g", "Whey 100% Concentrado 907g"]
+    },
+    "kit-iniciante": {
+      id: "kit-iniciante",
+      kind: "kit",
+      brand: "Kit com 10% OFF",
+      name: "Kit Iniciante",
+      price: 17091,
+      image: "assets/hero-creatina.jpg",
+      includes: ["Whey 100% Concentrado 907g", "Creatina Hardcore 300g"]
+    }
+  });
+  var MAX_QUANTITY = 20;
+  var MAX_CART_LINES = 15;
+  var SHIPPING_ZONES = Object.freeze([
+    { from: 1e3, to: 1599, region: "Centro", price: 1200 },
+    { from: 1600, to: 1999, region: "Centro expandido", price: 1500 },
+    { from: 2e3, to: 2999, region: "Zona Norte", price: 1800 },
+    { from: 3e3, to: 3999, region: "Zona Leste", price: 1800 },
+    { from: 4e3, to: 4999, region: "Zona Sul", price: 1800 },
+    { from: 5e3, to: 5899, region: "Zona Oeste", price: 1800 },
+    { from: 8e3, to: 8499, region: "Zona Leste (extremo)", price: 2500 }
+  ]);
+  function sanitizeLines(lines) {
+    var _a;
+    if (!Array.isArray(lines)) return [];
+    const merged = /* @__PURE__ */ new Map();
+    for (const line of lines.slice(0, MAX_CART_LINES)) {
+      if (!line || typeof line !== "object") continue;
+      const id = (
+        /** @type {{ id?: unknown }} */
+        line.id
+      );
+      const qty = Number(
+        /** @type {{ qty?: unknown }} */
+        line.qty
+      );
+      if (typeof id !== "string" || !Object.prototype.hasOwnProperty.call(CATALOG, id)) continue;
+      if (!Number.isInteger(qty) || qty < 1) continue;
+      merged.set(id, Math.min(MAX_QUANTITY, ((_a = merged.get(id)) != null ? _a : 0) + qty));
+    }
+    return [...merged].map(([id, qty]) => ({ id, qty }));
+  }
+
+  // src/shared/cart.ts
+  var STORAGE_KEY = "ff-cart-v1";
+  var CART_EVENT = "ff:cart";
+  function readCart() {
+    var _a;
+    try {
+      return sanitizeLines(JSON.parse((_a = window.localStorage.getItem(STORAGE_KEY)) != null ? _a : "[]"));
+    } catch {
+      return [];
+    }
+  }
+  function writeCart(lines) {
+    const clean = sanitizeLines(lines);
+    try {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(clean));
+    } catch {
+    }
+    window.dispatchEvent(new CustomEvent(CART_EVENT));
+    return clean;
+  }
+  function addToCart(id, qty = 1) {
+    if (!Object.prototype.hasOwnProperty.call(CATALOG, id)) return readCart();
+    const lines = readCart();
+    const existing = lines.find((line) => line.id === id);
+    const next = existing ? lines.map((line) => line.id === id ? { id, qty: Math.min(MAX_QUANTITY, line.qty + qty) } : line) : [...lines, { id, qty }];
+    return writeCart(next);
+  }
+
   // src/shared/quantity.ts
   var MIN_QUANTITY = 1;
-  var MAX_QUANTITY = 20;
+  var MAX_QUANTITY2 = 20;
   function clampQuantity(quantity) {
     if (!Number.isFinite(quantity)) return MIN_QUANTITY;
-    return Math.min(MAX_QUANTITY, Math.max(MIN_QUANTITY, Math.trunc(quantity)));
+    return Math.min(MAX_QUANTITY2, Math.max(MIN_QUANTITY, Math.trunc(quantity)));
   }
 
   // src/shared/theme.ts
@@ -158,6 +244,13 @@
           )
         ],
         comboTotal: formatBRL(comboTotal),
+        add: () => {
+          addToCart(MAIN_PRODUCT.id, quantity);
+        },
+        addCombo: () => {
+          addToCart(MAIN_PRODUCT.id, 1);
+          PAIRINGS.filter(({ product }) => this.isPaired(product.id)).forEach(({ product }) => addToCart(product.id, 1));
+        },
         tabs: INFO_TABS.map((tab, index) => {
           const active = tabIndex === index;
           return { label: tab.label, on: active, ...pillColors(active), pick: () => this.setState({ tabIndex: index }) };

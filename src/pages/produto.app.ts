@@ -1,6 +1,7 @@
 /** Página de produto (Creatina): galeria, quantidade, "compre junto" e abas de informação. */
 import { mountPage, PageComponent } from '../core/page';
 import { PRODUCTS, type Product } from '../shared/catalog';
+import { addToCart } from '../shared/cart';
 import { formatBRL, multiply, sum } from '../shared/money';
 import { clampQuantity } from '../shared/quantity';
 import { COLORS, pillColors } from '../shared/theme';
@@ -113,6 +114,13 @@ class ProductPage extends PageComponent<State> {
         ),
       ],
       comboTotal: formatBRL(comboTotal),
+      add: () => {
+        addToCart(MAIN_PRODUCT.id, quantity);
+      },
+      addCombo: () => {
+        addToCart(MAIN_PRODUCT.id, 1);
+        PAIRINGS.filter(({ product }) => this.isPaired(product.id)).forEach(({ product }) => addToCart(product.id, 1));
+      },
       tabs: INFO_TABS.map((tab, index) => {
         const active = tabIndex === index;
         return { label: tab.label, on: active, ...pillColors(active), pick: () => this.setState({ tabIndex: index }) };

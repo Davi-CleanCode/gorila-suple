@@ -1,0 +1,72 @@
+/* Final Form – carrinho e checkout (creme #F6F1E8 · vinho #42121A · vermelho #C8101E) */
+.co-page{--ink:#1D1512;--muted:#6A5A4E;--line:rgba(29,21,18,.14);--wine:#42121A;--red:#C8101E;--cream:#EFE6D8;
+  --display:'Barlow Condensed','Inter Tight',system-ui,sans-serif;color:var(--ink)}
+.co-wrap{max-width:1240px;margin:0 auto;padding:clamp(36px,5vw,64px) clamp(20px,4vw,48px) clamp(56px,7vw,96px)}
+.co-h1{margin:0 0 8px;font-family:var(--display);font-style:italic;font-weight:800;font-size:clamp(44px,5.6vw,76px);line-height:.92;text-transform:uppercase;display:flex;align-items:flex-end;gap:16px}
+.co-h1:before{content:"";flex:none;width:12px;height:.8em;background:var(--red);transform:skewX(-18deg);margin-bottom:.06em}
+.co-lede{margin:0 0 24px;font-size:17px;color:var(--muted)}
+.co-h2{margin:0;font-family:var(--display);font-style:italic;font-weight:800;font-size:30px;text-transform:uppercase;line-height:1}
+.co-grid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(320px,1fr);gap:clamp(24px,4vw,48px);align-items:start}
+@media (max-width:900px){.co-grid{grid-template-columns:1fr}}
+
+/* Itens */
+.co-items{display:flex;flex-direction:column;gap:12px}
+.co-item{display:grid;grid-template-columns:80px minmax(0,1fr) auto auto auto;gap:16px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:8px;padding:14px}
+.co-thumb{width:80px;height:80px;border-radius:6px;object-fit:contain;background:radial-gradient(70% 60% at 50% 45%,#3A0C13 0%,#1B070B 80%);display:block}
+.co-thumb--photo{object-fit:cover}
+.co-thumb--empty{display:flex;align-items:center;justify-content:center;color:#EFE6D8;font-family:var(--display);font-style:italic;font-weight:800;font-size:24px}
+.co-item-info{display:flex;flex-direction:column;gap:3px;min-width:0}
+.co-brand{font-size:12px;color:var(--muted)}
+.co-name{margin:0;font-family:var(--display);font-style:italic;font-weight:700;font-size:22px;line-height:1.02;text-transform:uppercase}
+.co-meta{font-size:13px;color:var(--muted);line-height:1.45}
+.co-qty{display:flex;align-items:center;border:1px solid var(--line);border-radius:22px;height:44px}
+.co-qty span{min-width:26px;text-align:center;font-weight:700}
+.co-step{width:44px;height:44px;border:0;background:transparent;font:600 20px 'Inter Tight',sans-serif;color:var(--ink);cursor:pointer;border-radius:22px}
+.co-step:disabled{opacity:.35;cursor:not-allowed}
+.co-line-total{min-width:96px;text-align:right;font-family:var(--display);font-style:italic;font-weight:800;font-size:24px}
+.co-remove{border:0;background:transparent;color:var(--muted);font:500 13px 'Inter Tight',sans-serif;text-decoration:underline;text-underline-offset:3px;cursor:pointer;min-height:44px}
+@media (max-width:640px){
+  .co-item{grid-template-columns:64px minmax(0,1fr) auto;grid-template-areas:"img info info" "img qty total" ". remove remove"}
+  .co-thumb{width:64px;height:64px;grid-area:img}
+  .co-item-info{grid-area:info}.co-qty{grid-area:qty;justify-self:start}.co-line-total{grid-area:total}.co-remove{grid-area:remove;justify-self:start;min-height:32px}
+}
+.co-upsell{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between;padding:18px;border:1px dashed rgba(200,16,30,.45);border-radius:8px;background:rgba(200,16,30,.04)}
+.co-upsell strong{display:block;font-family:var(--display);font-style:italic;font-size:21px;text-transform:uppercase}
+.co-link{align-self:flex-start;margin-top:8px;font-weight:700;color:var(--wine);border-bottom:2px solid var(--red);padding-bottom:2px}
+.co-empty{display:flex;flex-direction:column;align-items:flex-start;gap:8px}
+
+/* Resumo e formulário */
+.co-summary{position:sticky;top:150px;background:var(--wine);color:#F1EADC;border-radius:10px;padding:clamp(20px,2.6vw,32px);display:flex;flex-direction:column;gap:12px}
+.co-summary .co-meta{color:#CDBFB0}
+.co-row{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.co-total{border-top:1px solid rgba(241,234,220,.16);padding-top:14px;margin-top:4px}
+.co-total strong{font-family:var(--display);font-style:italic;font-weight:800;font-size:40px;line-height:1}
+.co-free{margin:0;font-size:14px;font-weight:600;color:#F0A7A0}
+.co-free--ok{color:#9FE0A9}
+.co-label{display:block;font-size:13px;color:#CDBFB0;margin-bottom:6px}
+.co-summary input:not([type=checkbox]){width:100%;box-sizing:border-box;min-height:46px;padding:0 14px;border-radius:6px;border:1px solid rgba(241,234,220,.25);background:rgba(18,4,7,.35);color:#F1EADC;font:500 16px 'Inter Tight',sans-serif}
+.co-summary input::placeholder{color:rgba(241,234,220,.45)}
+.co-summary input:focus{outline:2px solid #F1EADC;outline-offset:1px}
+.co-summary input[aria-invalid="true"]{border-color:#FF6B6B;box-shadow:0 0 0 1px #FF6B6B}
+.co-form{display:flex;flex-direction:column;gap:12px;margin-top:14px;padding-top:18px;border-top:1px solid rgba(241,234,220,.16)}
+.co-two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:10px}
+.co-check{display:flex;gap:10px;align-items:flex-start;font-size:14px;line-height:1.45;color:#E7D9CB;cursor:pointer}
+.co-check input{width:20px;height:20px;margin:1px 0 0;accent-color:var(--red);flex:none}
+.co-check a{color:#F1EADC;text-decoration:underline;text-underline-offset:3px}
+.co-error{margin:0;font-size:14px;font-weight:600;color:#FFB4B4}
+.co-page>.co-wrap .co-error{color:var(--red)}
+
+/* Botões */
+.co-btn{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:0 28px;border:0;border-radius:4px;background:var(--red);color:#fff;font-family:var(--display);font-style:italic;font-weight:800;font-size:20px;text-transform:uppercase;cursor:pointer;clip-path:polygon(9px 0,100% 0,calc(100% - 9px) 100%,0 100%);transition:background-color .2s,transform .2s}
+.co-btn:hover{background:#E3192A;transform:translateY(-1px)}
+.co-btn:disabled{opacity:.6;cursor:progress;transform:none}
+.co-btn:focus-visible,.co-step:focus-visible,.co-remove:focus-visible,.co-link:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+.co-summary .co-btn:focus-visible{outline-color:#F1EADC}
+.co-btn--dark{background:var(--wine);min-height:46px;font-size:18px}
+.co-btn--pay{width:100%;min-height:58px;font-size:22px;margin-top:4px}
+
+/* Retorno do pagamento */
+.co-status{max-width:760px}
+.co-status .co-lede{font-size:19px;line-height:1.6;margin:18px 0 28px}
+.co-status-actions{display:flex;flex-wrap:wrap;gap:16px 24px;align-items:center}
+@media (prefers-reduced-motion:reduce){.co-btn{transition:none}}

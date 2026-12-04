@@ -16,6 +16,7 @@ const ENTRIES = {
   'site': 'src/site/main.ts',
   'carrinho.app': 'src/pages/carrinho.app.ts',
   'produto.app': 'src/pages/produto.app.ts',
+  'pedido.app': 'src/pages/pedido.app.ts',
   ...Object.fromEntries(Object.entries(PLAYBOOKS).map(([dir, entry]) => [`${dir}/playbook`, entry])),
 };
 

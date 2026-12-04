@@ -167,8 +167,126 @@
     }
   }
 
+  // api/_catalog.mjs
+  var CATALOG2 = Object.freeze({
+    cre: { id: "cre", kind: "product", brand: "Integralmédica", name: "Creatina Hardcore 300g", price: 6e3, image: "assets/produtos/creatina-hardcore-300g.webp" },
+    whey: { id: "whey", kind: "product", brand: "Synthesize", name: "Whey 100% Concentrado 907g", price: 12990, image: "assets/produtos/whey-synthesize-907g.webp" },
+    pre: { id: "pre", kind: "product", brand: "Darkness", name: "Pré-treino Évora XT 300g", price: 9990 },
+    bope: { id: "bope", kind: "product", brand: "Black Skull", name: "Pré-treino B.O.P.E 300g", price: 5e3, image: "assets/produtos/bope-black-skull-300g.webp" },
+    crisp: { id: "crisp", kind: "product", brand: "Integralmédica", name: "Protein Crisp Bar 45g", price: 990, image: "assets/produtos/protein-crisp-bar.webp" },
+    "kit-alta": {
+      id: "kit-alta",
+      kind: "kit",
+      brand: "Kit com 10% OFF",
+      name: "Kit Alta Performance",
+      price: 26082,
+      image: "assets/whey-bag.jpg",
+      includes: ["Pré-treino Évora XT 300g", "Creatina Hardcore 300g", "Whey 100% Concentrado 907g"]
+    },
+    "kit-iniciante": {
+      id: "kit-iniciante",
+      kind: "kit",
+      brand: "Kit com 10% OFF",
+      name: "Kit Iniciante",
+      price: 17091,
+      image: "assets/hero-creatina.jpg",
+      includes: ["Whey 100% Concentrado 907g", "Creatina Hardcore 300g"]
+    }
+  });
+  var MAX_QUANTITY = 20;
+  var MAX_CART_LINES = 15;
+  var SHIPPING_ZONES = Object.freeze([
+    { from: 1e3, to: 1599, region: "Centro", price: 1200 },
+    { from: 1600, to: 1999, region: "Centro expandido", price: 1500 },
+    { from: 2e3, to: 2999, region: "Zona Norte", price: 1800 },
+    { from: 3e3, to: 3999, region: "Zona Leste", price: 1800 },
+    { from: 4e3, to: 4999, region: "Zona Sul", price: 1800 },
+    { from: 5e3, to: 5899, region: "Zona Oeste", price: 1800 },
+    { from: 8e3, to: 8499, region: "Zona Leste (extremo)", price: 2500 }
+  ]);
+  function sanitizeLines(lines) {
+    var _a;
+    if (!Array.isArray(lines)) return [];
+    const merged = /* @__PURE__ */ new Map();
+    for (const line of lines.slice(0, MAX_CART_LINES)) {
+      if (!line || typeof line !== "object") continue;
+      const id = (
+        /** @type {{ id?: unknown }} */
+        line.id
+      );
+      const qty = Number(
+        /** @type {{ qty?: unknown }} */
+        line.qty
+      );
+      if (typeof id !== "string" || !Object.prototype.hasOwnProperty.call(CATALOG2, id)) continue;
+      if (!Number.isInteger(qty) || qty < 1) continue;
+      merged.set(id, Math.min(MAX_QUANTITY, ((_a = merged.get(id)) != null ? _a : 0) + qty));
+    }
+    return [...merged].map(([id, qty]) => ({ id, qty }));
+  }
+
+  // src/shared/cart.ts
+  var STORAGE_KEY = "ff-cart-v1";
+  var CART_EVENT = "ff:cart";
+  function readCart() {
+    var _a;
+    try {
+      return sanitizeLines(JSON.parse((_a = window.localStorage.getItem(STORAGE_KEY)) != null ? _a : "[]"));
+    } catch {
+      return [];
+    }
+  }
+  function writeCart(lines) {
+    const clean = sanitizeLines(lines);
+    try {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(clean));
+    } catch {
+    }
+    window.dispatchEvent(new CustomEvent(CART_EVENT));
+    return clean;
+  }
+  function addToCart(id, qty = 1) {
+    if (!Object.prototype.hasOwnProperty.call(CATALOG2, id)) return readCart();
+    const lines = readCart();
+    const existing = lines.find((line) => line.id === id);
+    const next = existing ? lines.map((line) => line.id === id ? { id, qty: Math.min(MAX_QUANTITY, line.qty + qty) } : line) : [...lines, { id, qty }];
+    return writeCart(next);
+  }
+  function cartCount(lines = readCart()) {
+    return lines.reduce((total, line) => total + line.qty, 0);
+  }
+
+  // src/site/cart-buttons.ts
+  var ADD_SELECTOR = "[data-add-to-cart]";
+  var COUNT_SELECTOR = "[data-cart-count]";
+  var CART_LINK_SELECTOR = 'a[href="carrinho.html"][aria-label^="Carrinho"]';
+  var CART_PAGE = "carrinho.html";
+  function renderCount() {
+    const count = cartCount();
+    document.querySelectorAll(COUNT_SELECTOR).forEach((el) => {
+      el.textContent = String(count);
+    });
+    document.querySelectorAll(CART_LINK_SELECTOR).forEach((link) => {
+      link.setAttribute("aria-label", `Carrinho, ${count} ${count === 1 ? "item" : "itens"}`);
+    });
+  }
+  function initCartButtons() {
+    document.addEventListener("click", (event) => {
+      if (!(event.target instanceof Element)) return;
+      const button = event.target.closest(ADD_SELECTOR);
+      const id = button == null ? void 0 : button.dataset.addToCart;
+      if (!button || !id) return;
+      event.preventDefault();
+      addToCart(id, 1);
+      window.location.assign(CART_PAGE);
+    });
+    window.addEventListener(CART_EVENT, renderCount);
+    window.addEventListener("storage", renderCount);
+    renderCount();
+  }
+
   // src/site/consent.ts
-  var STORAGE_KEY = "gorila-consent-v1";
+  var STORAGE_KEY2 = "gorila-consent-v1";
   var BANNER_CLASS = "ck";
   var PREFERENCES_TRIGGER_SELECTOR = "[data-cookie-prefs]";
   var PRIVACY_LINK = "privacidade.html#cookies";
@@ -181,7 +299,7 @@
   function readConsent() {
     var _a;
     try {
-      const parsed = JSON.parse((_a = localStorage.getItem(STORAGE_KEY)) != null ? _a : "null");
+      const parsed = JSON.parse((_a = localStorage.getItem(STORAGE_KEY2)) != null ? _a : "null");
       return isConsent(parsed) ? parsed : null;
     } catch {
       return null;
@@ -190,7 +308,7 @@
   function saveConsent(analytics) {
     const consent = Object.freeze({ essential: true, analytics, date: (/* @__PURE__ */ new Date()).toISOString() });
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(consent));
+      localStorage.setItem(STORAGE_KEY2, JSON.stringify(consent));
     } catch {
     }
     window.gorilaConsent = consent;
@@ -595,6 +713,7 @@
   initMobileMenu();
   initCarousels();
   initCatalogFilter();
+  initCartButtons();
   initCylinders();
   initFlipCards();
   initConsent();

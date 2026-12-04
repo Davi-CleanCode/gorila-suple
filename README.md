@@ -48,3 +48,22 @@ Playbooks interativos (sem PDF) ficam em pastas de acesso com nome difícil de a
 Para criar outro plano: adicione um arquivo em `src/playbook/plans/`, registre em `src/playbook/app.ts`,
 crie a pasta de acesso com `index.html` + `playbook.css` e a entrada no `scripts/build.mjs`.
 O link da pasta é entregue ao cliente depois da compra (checkout).
+
+## Checkout (Mercado Pago)
+
+- O carrinho fica no navegador (`src/shared/cart.ts`) e guarda só ids e quantidades.
+- Preços, kits e frete vivem num único arquivo: `api/_catalog.mjs`. Ele é usado pelo site e pelo servidor.
+  Para mudar preço, frete por região ou o valor do frete grátis, edite só esse arquivo.
+- `api/checkout.mjs` (função da Vercel) recalcula tudo com os preços do servidor e cria o pagamento
+  no Mercado Pago (Checkout Pro). O cliente escolhe Pix ou cartão na página do Mercado Pago.
+- Depois do pagamento, o cliente volta para `/pedido?status=aprovado|pendente|recusado`.
+
+Para ativar, em Vercel → Settings → Environment Variables:
+
+| Variável | Valor |
+|---|---|
+| `MP_ACCESS_TOKEN` | Access Token do Mercado Pago (`TEST-...` para testar, `APP_USR-...` para vender) |
+| `SITE_URL` | `https://gorila-suple.vercel.app` (ou o domínio próprio) |
+
+Sem essas variáveis, o checkout mostra a mensagem para falar com o atendimento.
+Os pedidos pagos aparecem no painel do Mercado Pago, com o endereço de entrega e o WhatsApp no campo de informações adicionais.

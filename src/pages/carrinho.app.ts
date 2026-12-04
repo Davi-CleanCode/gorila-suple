@@ -1,96 +1,347 @@
-/** Página do carrinho: quantidades, upsell do pré-treino e forma de pagamento. */
-import { mountPage, PageComponent } from '../core/page';
-import { PRODUCTS, type Product } from '../shared/catalog';
-import { formatBRL, multiply, sum } from '../shared/money';
-import { clampQuantity } from '../shared/quantity';
-import { COLORS } from '../shared/theme';
+/**
+ * Carrinho + checkout: itens salvos no navegador, frete pelo CEP (grátis acima do limite)
+ * e envio para o pagamento seguro do Mercado Pago (Pix ou cartão).
+ * Monta a tela só com createElement/textContent (o site bloqueia innerHTML por Trusted Types).
+ */
+import { CATALOG, FREE_SHIPPING_FROM, MAX_QUANTITY, normalizeCep, shippingFor, subtotalOf } from '../../api/_catalog.mjs';
+import { CART_EVENT, addToCart, readCart, setQuantity, type CartLine } from '../shared/cart';
+import { cents, formatBRL } from '../shared/money';
 
-interface CartItem extends Product {
-  readonly quantity: number;
+const ROOT_ID = 'cart-root';
+const CHECKOUT_ENDPOINT = '/api/checkout';
+const UPSELL_ID = 'pre';
+const CEP_STORAGE_KEY = 'ff-cep-v1';
+
+type Child = Node | string | null | undefined | false;
+
+function h<K extends keyof HTMLElementTagNameMap>(
+  tag: K,
+  props: Record<string, string | boolean | undefined> = {},
+  ...children: Child[]
+): HTMLElementTagNameMap[K] {
+  const el = document.createElement(tag);
+  for (const [key, value] of Object.entries(props)) {
+    if (value === undefined || value === false) continue;
+    if (key === 'class') el.className = String(value);
+    else el.setAttribute(key, value === true ? '' : value);
+  }
+  for (const child of children) {
+    if (child === null || child === undefined || child === false) continue;
+    el.append(typeof child === 'string' ? document.createTextNode(child) : child);
+  }
+  return el;
 }
 
-interface PaymentMethod {
-  readonly label: string;
-  readonly note: string;
+const brl = (value: number): string => formatBRL(cents(value));
+
+function savedCep(): string {
+  try {
+    return window.localStorage.getItem(CEP_STORAGE_KEY) ?? '';
+  } catch {
+    return '';
+  }
 }
 
-interface State {
-  paymentIndex: number;
-  items: readonly CartItem[];
+function saveCep(cep: string): void {
+  try {
+    window.localStorage.setItem(CEP_STORAGE_KEY, cep);
+  } catch {
+    /* sem armazenamento: tudo bem */
+  }
 }
 
-const UPSELL_PRODUCT = PRODUCTS.preTreino;
-
-const PAYMENT_METHODS: readonly PaymentMethod[] = [
-  { label: 'Pix', note: 'Aprovação na hora' },
-  { label: 'Cartão de crédito', note: 'Em até [X]x' },
-];
-
-function toCartItem(product: Product): CartItem {
-  return { ...product, quantity: 1 };
+function formatCep(value: string): string {
+  const digits = value.replace(/\D/g, '').slice(0, 8);
+  return digits.length > 5 ? `${digits.slice(0, 5)}-${digits.slice(5)}` : digits;
 }
 
-function countLabel(count: number): string {
-  if (count === 0) return 'Seu carrinho está vazio.';
-  return `${count} ${count === 1 ? 'item escolhido' : 'itens escolhidos'}`;
+function formatPhone(value: string): string {
+  const d = value.replace(/\D/g, '').slice(0, 11);
+  if (d.length <= 2) return d;
+  if (d.length <= 7) return `(${d.slice(0, 2)}) ${d.slice(2)}`;
+  return `(${d.slice(0, 2)}) ${d.slice(2, d.length - 4)}-${d.slice(-4)}`;
 }
 
-class CartPage extends PageComponent<State> {
-  state: State = {
-    paymentIndex: 0,
-    items: [toCartItem(PRODUCTS.creatina), toCartItem(PRODUCTS.whey)],
-  };
+const FIELD_LABELS: Record<string, string> = {
+  name: 'nome e sobrenome',
+  email: 'e-mail',
+  phone: 'WhatsApp com DDD',
+  cep: 'CEP',
+  street: 'rua',
+  number: 'número',
+  district: 'bairro',
+};
 
-  private changeQuantity(id: string, delta: number): void {
-    this.setState(({ items }) => ({
-      items: items.map((item) => (item.id === id ? { ...item, quantity: clampQuantity(item.quantity + delta) } : item)),
-    }));
+const ERROR_MESSAGES: Record<string, string> = {
+  checkout_not_configured: 'O pagamento online está sendo configurado. Fale com o atendimento para finalizar o pedido.',
+  outside_delivery_area: 'Por enquanto entregamos só na cidade de São Paulo. Confira o CEP.',
+  empty_cart: 'Seu carrinho está vazio.',
+  payment_provider_unreachable: 'Não conseguimos falar com o Mercado Pago agora. Tente de novo em instantes.',
+  payment_provider_error: 'O Mercado Pago recusou a criação do pagamento. Tente de novo ou fale com o atendimento.',
+};
+
+class CheckoutPage {
+  private lines: CartLine[] = readCart();
+  private cep = savedCep();
+  private busy = false;
+  private message = '';
+  private fieldErrors = new Set<string>();
+  private readonly form: Record<string, string> = {};
+
+  constructor(private readonly root: HTMLElement) {
+    window.addEventListener(CART_EVENT, () => {
+      this.lines = readCart();
+      this.render();
+    });
+    this.render();
   }
 
-  private removeItem(id: string): void {
-    this.setState(({ items }) => ({ items: items.filter((item) => item.id !== id) }));
+  private subtotal(): number {
+    return subtotalOf(this.lines);
   }
 
-  private addUpsell(): void {
-    this.setState(({ items }) =>
-      items.some((item) => item.id === UPSELL_PRODUCT.id) ? {} : { items: [...items, toCartItem(UPSELL_PRODUCT)] },
+  private shipping() {
+    return shippingFor(this.cep, this.subtotal());
+  }
+
+  private render(): void {
+    const focusedId = document.activeElement instanceof HTMLElement ? document.activeElement.id : '';
+    this.root.replaceChildren(this.lines.length ? this.full() : this.empty());
+    if (focusedId) document.getElementById(focusedId)?.focus();
+  }
+
+  private empty(): HTMLElement {
+    return h(
+      'div',
+      { class: 'co-empty' },
+      h('p', { class: 'co-lede' }, 'Seu carrinho está vazio.'),
+      h('a', { class: 'co-btn', href: 'index.html#produtos' }, 'Ver suplementos'),
     );
   }
 
-  renderVals() {
-    const { items, paymentIndex } = this.state;
-    const subtotal = sum(items.map((item) => multiply(item.price, item.quantity)));
-    const itemCount = items.reduce((total, item) => total + item.quantity, 0);
+  private full(): HTMLElement {
+    return h('div', { class: 'co-grid' }, this.itemsColumn(), this.summaryColumn());
+  }
 
-    return {
-      countLabel: countLabel(itemCount),
-      items: items.map((item) => ({
-        brand: item.brand,
-        name: item.name,
-        qty: item.quantity,
-        unit: formatBRL(item.price),
-        total: formatBRL(multiply(item.price, item.quantity)),
-        inc: () => this.changeQuantity(item.id, 1),
-        dec: () => this.changeQuantity(item.id, -1),
-        remove: () => this.removeItem(item.id),
-      })),
-      showUpsell: !items.some((item) => item.id === UPSELL_PRODUCT.id),
-      addBar: () => this.addUpsell(),
-      subtotal: formatBRL(subtotal),
-      total: formatBRL(subtotal),
-      payments: PAYMENT_METHODS.map((method, index) => {
-        const active = paymentIndex === index;
-        return {
-          label: method.label,
-          note: method.note,
-          on: active,
-          border: active ? COLORS.brandRed : COLORS.creamBorderSoft,
-          bg: active ? COLORS.redTintStrong : COLORS.transparent,
-          pick: () => this.setState({ paymentIndex: index }),
-        };
-      }),
-    };
+  private itemsColumn(): HTMLElement {
+    const count = this.lines.reduce((t, l) => t + l.qty, 0);
+    const hasUpsell = this.lines.some((l) => l.id === UPSELL_ID || l.id === 'kit-alta');
+    return h(
+      'div',
+      { class: 'co-items' },
+      h('p', { class: 'co-lede' }, `${count} ${count === 1 ? 'item escolhido' : 'itens escolhidos'}`),
+      ...this.lines.map((line) => this.itemRow(line)),
+      !hasUpsell && this.upsell(),
+      h('a', { class: 'co-link', href: 'index.html#produtos' }, 'Continuar comprando'),
+    );
+  }
+
+  private itemRow(line: CartLine): HTMLElement {
+    const item = CATALOG[line.id];
+    if (!item) return h('div');
+    const dec = h('button', { type: 'button', class: 'co-step', 'aria-label': `Diminuir quantidade de ${item.name}` }, '−');
+    const inc = h('button', { type: 'button', class: 'co-step', 'aria-label': `Aumentar quantidade de ${item.name}`, disabled: line.qty >= MAX_QUANTITY }, '+');
+    const remove = h('button', { type: 'button', class: 'co-remove', 'aria-label': `Remover ${item.name}` }, 'Remover');
+    dec.addEventListener('click', () => setQuantity(line.id, line.qty - 1));
+    inc.addEventListener('click', () => setQuantity(line.id, line.qty + 1));
+    remove.addEventListener('click', () => setQuantity(line.id, 0));
+
+    const thumb = item.image
+      ? h('img', { src: item.image, alt: '', width: '80', height: '80', loading: 'lazy', class: item.kind === 'kit' ? 'co-thumb co-thumb--photo' : 'co-thumb' })
+      : h('span', { class: 'co-thumb co-thumb--empty', 'aria-hidden': 'true' }, 'FF');
+
+    return h(
+      'article',
+      { class: 'co-item' },
+      thumb,
+      h(
+        'div',
+        { class: 'co-item-info' },
+        h('span', { class: 'co-brand' }, item.brand),
+        h('h3', { class: 'co-name' }, item.name),
+        item.includes && h('span', { class: 'co-meta' }, `Inclui: ${item.includes.join(', ')}`),
+        h('span', { class: 'co-meta' }, `${brl(item.price)} cada`),
+      ),
+      h('div', { class: 'co-qty', role: 'group', 'aria-label': 'Quantidade' }, dec, h('span', { 'aria-live': 'polite' }, String(line.qty)), inc),
+      h('strong', { class: 'co-line-total' }, brl(item.price * line.qty)),
+      remove,
+    );
+  }
+
+  private upsell(): HTMLElement {
+    const item = CATALOG[UPSELL_ID];
+    const add = h('button', { type: 'button', class: 'co-btn co-btn--dark' }, 'Adicionar');
+    add.addEventListener('click', () => addToCart(UPSELL_ID, 1));
+    return h(
+      'div',
+      { class: 'co-upsell' },
+      h('div', {}, h('strong', {}, 'Combine com um pré-treino'), h('span', { class: 'co-meta' }, `${item?.name ?? ''} · ${brl(item?.price ?? 0)}`)),
+      add,
+    );
+  }
+
+  private summaryColumn(): HTMLElement {
+    const subtotal = this.subtotal();
+    const ship = this.shipping();
+    const cepDigits = normalizeCep(this.cep);
+    const missing = FREE_SHIPPING_FROM - subtotal;
+
+    const cepInput = h('input', {
+      id: 'co-cep', name: 'cep', inputmode: 'numeric', autocomplete: 'postal-code', maxlength: '9', placeholder: '00000-000',
+      value: formatCep(this.cep), 'aria-invalid': this.fieldErrors.has('cep') ? 'true' : undefined, required: true,
+    });
+    cepInput.addEventListener('input', () => {
+      cepInput.value = formatCep(cepInput.value);
+      const digits = cepInput.value.replace(/\D/g, '');
+      if (digits.length === 8 || this.cep.replace(/\D/g, '').length === 8) {
+        this.cep = digits;
+        saveCep(digits);
+        this.fieldErrors.delete('cep');
+        this.render();
+      } else {
+        this.cep = digits;
+      }
+    });
+
+    let shippingLine: Child;
+    if (!cepDigits) shippingLine = h('span', { class: 'co-meta' }, 'Digite o CEP para calcular o frete.');
+    else if (!ship) shippingLine = h('span', { class: 'co-error' }, 'Por enquanto entregamos só na cidade de São Paulo.');
+    else shippingLine = h('span', { class: 'co-meta' }, `Motoboy · ${ship.region}`);
+
+    const total = subtotal + (ship?.price ?? 0);
+
+    return h(
+      'aside',
+      { class: 'co-summary', 'aria-label': 'Resumo e entrega' },
+      h('h2', { class: 'co-h2' }, 'Resumo'),
+      h('div', { class: 'co-row' }, h('span', {}, 'Subtotal'), h('strong', {}, brl(subtotal))),
+      h('label', { class: 'co-label', for: 'co-cep' }, 'CEP de entrega'),
+      cepInput,
+      h('div', { class: 'co-row' }, h('span', {}, 'Frete'), h('strong', {}, ship ? (ship.free ? 'Grátis' : brl(ship.price)) : '—')),
+      shippingLine,
+      missing > 0
+        ? h('p', { class: 'co-free' }, `Faltam ${brl(missing)} para frete grátis.`)
+        : h('p', { class: 'co-free co-free--ok' }, 'Você ganhou frete grátis.'),
+      h('div', { class: 'co-row co-total' }, h('span', {}, 'Total'), h('strong', {}, brl(total))),
+      this.deliveryForm(),
+    );
+  }
+
+  private field(id: string, label: string, attrs: Record<string, string | boolean | undefined>, format?: (v: string) => string): HTMLElement {
+    const input = h('input', {
+      id: `co-${id}`, name: id, value: this.form[id] ?? '', required: attrs.required ?? true,
+      'aria-invalid': this.fieldErrors.has(id) ? 'true' : undefined, ...attrs,
+    });
+    input.addEventListener('input', () => {
+      if (format) input.value = format(input.value);
+      this.form[id] = input.value;
+      if (this.fieldErrors.delete(id)) input.removeAttribute('aria-invalid');
+    });
+    return h('div', { class: 'co-field' }, h('label', { class: 'co-label', for: `co-${id}` }, label), input);
+  }
+
+  private deliveryForm(): HTMLElement {
+    const consent = h('input', { type: 'checkbox', id: 'co-consent', name: 'consent', required: true, checked: this.form.consent === '1' });
+    consent.addEventListener('change', () => {
+      this.form.consent = consent.checked ? '1' : '';
+    });
+    const submit = h('button', { type: 'submit', class: 'co-btn co-btn--pay', disabled: this.busy }, this.busy ? 'Abrindo o pagamento…' : 'Pagar com Mercado Pago');
+
+    const form = h(
+      'form',
+      { class: 'co-form', novalidate: true, 'aria-describedby': 'co-pay-note' },
+      h('h2', { class: 'co-h2' }, 'Dados para entrega'),
+      this.field('name', 'Nome e sobrenome', { autocomplete: 'name', maxlength: '80' }),
+      this.field('email', 'E-mail', { type: 'email', autocomplete: 'email', maxlength: '120' }),
+      this.field('phone', 'WhatsApp com DDD', { type: 'tel', autocomplete: 'tel-national', inputmode: 'tel', maxlength: '16' }, formatPhone),
+      this.field('street', 'Rua', { autocomplete: 'address-line1', maxlength: '120' }),
+      h(
+        'div',
+        { class: 'co-two' },
+        this.field('number', 'Número', { autocomplete: 'off', maxlength: '12', inputmode: 'numeric' }),
+        this.field('complement', 'Complemento', { autocomplete: 'address-line2', maxlength: '60', required: false }),
+      ),
+      this.field('district', 'Bairro', { autocomplete: 'address-level3', maxlength: '60' }),
+      h(
+        'label',
+        { class: 'co-check', for: 'co-consent' },
+        consent,
+        h('span', {}, 'Li e aceito os ', h('a', { href: 'termos.html' }, 'termos de uso'), ' e a ', h('a', { href: 'privacidade.html' }, 'política de privacidade'), '.'),
+      ),
+      this.message && h('p', { class: 'co-error', role: 'alert' }, this.message),
+      submit,
+      h('p', { id: 'co-pay-note', class: 'co-meta' }, 'Você escolhe Pix ou cartão (até 12x) na página segura do Mercado Pago. A Final Form não recebe nem guarda os dados do seu cartão.'),
+    );
+    form.addEventListener('submit', (event) => {
+      event.preventDefault();
+      void this.pay();
+    });
+    return form;
+  }
+
+  private validate(): boolean {
+    const errors = new Set<string>();
+    const f = this.form;
+    if ((f.name ?? '').trim().split(/\s+/).length < 2) errors.add('name');
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test((f.email ?? '').trim())) errors.add('email');
+    const phone = (f.phone ?? '').replace(/\D/g, '');
+    if (phone.length < 10 || phone.length > 11) errors.add('phone');
+    if (!normalizeCep(this.cep) || !this.shipping()) errors.add('cep');
+    if ((f.street ?? '').trim().length < 3) errors.add('street');
+    if (!(f.number ?? '').trim()) errors.add('number');
+    if ((f.district ?? '').trim().length < 2) errors.add('district');
+    this.fieldErrors = errors;
+    if (errors.size) {
+      this.message = `Confira: ${[...errors].map((key) => FIELD_LABELS[key] ?? key).join(', ')}.`;
+      return false;
+    }
+    if (f.consent !== '1') {
+      this.message = 'Para continuar, aceite os termos de uso e a política de privacidade.';
+      return false;
+    }
+    return true;
+  }
+
+  private async pay(): Promise<void> {
+    if (this.busy) return;
+    this.message = '';
+    if (!this.validate()) {
+      this.render();
+      const first = [...this.fieldErrors][0];
+      document.getElementById(first ? `co-${first}` : 'co-consent')?.focus();
+      return;
+    }
+    this.busy = true;
+    this.render();
+    try {
+      const response = await fetch(CHECKOUT_ENDPOINT, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          items: this.lines,
+          customer: { ...this.form, cep: this.cep, consent: undefined },
+        }),
+      });
+      const data = (await response.json().catch(() => ({}))) as { url?: string; error?: string; fields?: string[] };
+      if (!response.ok || !data.url) {
+        if (data.fields?.length) this.fieldErrors = new Set(data.fields);
+        this.message = ERROR_MESSAGES[data.error ?? ''] ?? 'Não foi possível abrir o pagamento. Confira os dados e tente de novo.';
+        return;
+      }
+      const host = new URL(data.url).hostname;
+      if (!/(^|\.)mercadopago\.com\.br$/.test(host)) {
+        this.message = 'Endereço de pagamento inválido. Fale com o atendimento.';
+        return;
+      }
+      window.location.assign(data.url);
+    } catch {
+      this.message = 'Sem conexão. Confira a internet e tente de novo.';
+    } finally {
+      this.busy = false;
+      if (this.message) this.render();
+    }
   }
 }
 
-mountPage(CartPage);
+const root = document.getElementById(ROOT_ID);
+if (root) new CheckoutPage(root);

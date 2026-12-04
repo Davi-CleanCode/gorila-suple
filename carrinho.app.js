@@ -1,22 +1,112 @@
 /* Gerado a partir de src/ — não edite à mão. Rode `npm run compile`. */
 "use strict";
 (() => {
-  // src/core/page.ts
-  var HYDRATION_DELAY_MS = 1200;
-  var APP_SELECTOR = "app";
-  var TEMPLATE_SELECTOR = "tpl";
-  function runtime() {
-    if (!window.GorilaRuntime) {
-      throw new Error("[Final Form] runtime.js precisa ser carregado antes do script da página.");
+  // api/_catalog.mjs
+  var CATALOG = Object.freeze({
+    cre: { id: "cre", kind: "product", brand: "Integralmédica", name: "Creatina Hardcore 300g", price: 6e3, image: "assets/produtos/creatina-hardcore-300g.webp" },
+    whey: { id: "whey", kind: "product", brand: "Synthesize", name: "Whey 100% Concentrado 907g", price: 12990, image: "assets/produtos/whey-synthesize-907g.webp" },
+    pre: { id: "pre", kind: "product", brand: "Darkness", name: "Pré-treino Évora XT 300g", price: 9990 },
+    bope: { id: "bope", kind: "product", brand: "Black Skull", name: "Pré-treino B.O.P.E 300g", price: 5e3, image: "assets/produtos/bope-black-skull-300g.webp" },
+    crisp: { id: "crisp", kind: "product", brand: "Integralmédica", name: "Protein Crisp Bar 45g", price: 990, image: "assets/produtos/protein-crisp-bar.webp" },
+    "kit-alta": {
+      id: "kit-alta",
+      kind: "kit",
+      brand: "Kit com 10% OFF",
+      name: "Kit Alta Performance",
+      price: 26082,
+      image: "assets/whey-bag.jpg",
+      includes: ["Pré-treino Évora XT 300g", "Creatina Hardcore 300g", "Whey 100% Concentrado 907g"]
+    },
+    "kit-iniciante": {
+      id: "kit-iniciante",
+      kind: "kit",
+      brand: "Kit com 10% OFF",
+      name: "Kit Iniciante",
+      price: 17091,
+      image: "assets/hero-creatina.jpg",
+      includes: ["Whey 100% Concentrado 907g", "Creatina Hardcore 300g"]
     }
-    return window.GorilaRuntime;
+  });
+  var MAX_QUANTITY = 20;
+  var MAX_CART_LINES = 15;
+  var FREE_SHIPPING_FROM = 2e4;
+  var SHIPPING_ZONES = Object.freeze([
+    { from: 1e3, to: 1599, region: "Centro", price: 1200 },
+    { from: 1600, to: 1999, region: "Centro expandido", price: 1500 },
+    { from: 2e3, to: 2999, region: "Zona Norte", price: 1800 },
+    { from: 3e3, to: 3999, region: "Zona Leste", price: 1800 },
+    { from: 4e3, to: 4999, region: "Zona Sul", price: 1800 },
+    { from: 5e3, to: 5899, region: "Zona Oeste", price: 1800 },
+    { from: 8e3, to: 8499, region: "Zona Leste (extremo)", price: 2500 }
+  ]);
+  function normalizeCep(cep) {
+    const digits = String(cep != null ? cep : "").replace(/\D/g, "");
+    return digits.length === 8 ? digits : null;
   }
-  var PageComponent = runtime().Component;
-  function mountPage(ComponentType) {
-    const root = document.getElementById(APP_SELECTOR);
-    const instance = runtime().mount(root, document.getElementById(TEMPLATE_SELECTOR), ComponentType);
-    window.setTimeout(() => root == null ? void 0 : root.classList.add("hydrated"), HYDRATION_DELAY_MS);
-    return instance;
+  function shippingFor(cep, subtotal) {
+    const digits = normalizeCep(cep);
+    if (!digits) return null;
+    const prefix = Number(digits.slice(0, 5));
+    const zone = SHIPPING_ZONES.find((z) => prefix >= z.from && prefix <= z.to);
+    if (!zone) return null;
+    const free = subtotal >= FREE_SHIPPING_FROM;
+    return { price: free ? 0 : zone.price, region: zone.region, free };
+  }
+  function sanitizeLines(lines) {
+    var _a;
+    if (!Array.isArray(lines)) return [];
+    const merged = /* @__PURE__ */ new Map();
+    for (const line of lines.slice(0, MAX_CART_LINES)) {
+      if (!line || typeof line !== "object") continue;
+      const id = (
+        /** @type {{ id?: unknown }} */
+        line.id
+      );
+      const qty = Number(
+        /** @type {{ qty?: unknown }} */
+        line.qty
+      );
+      if (typeof id !== "string" || !Object.prototype.hasOwnProperty.call(CATALOG, id)) continue;
+      if (!Number.isInteger(qty) || qty < 1) continue;
+      merged.set(id, Math.min(MAX_QUANTITY, ((_a = merged.get(id)) != null ? _a : 0) + qty));
+    }
+    return [...merged].map(([id, qty]) => ({ id, qty }));
+  }
+  function subtotalOf(lines) {
+    return lines.reduce((total, line) => total + CATALOG[line.id].price * line.qty, 0);
+  }
+
+  // src/shared/cart.ts
+  var STORAGE_KEY = "ff-cart-v1";
+  var CART_EVENT = "ff:cart";
+  function readCart() {
+    var _a;
+    try {
+      return sanitizeLines(JSON.parse((_a = window.localStorage.getItem(STORAGE_KEY)) != null ? _a : "[]"));
+    } catch {
+      return [];
+    }
+  }
+  function writeCart(lines) {
+    const clean = sanitizeLines(lines);
+    try {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(clean));
+    } catch {
+    }
+    window.dispatchEvent(new CustomEvent(CART_EVENT));
+    return clean;
+  }
+  function addToCart(id, qty = 1) {
+    if (!Object.prototype.hasOwnProperty.call(CATALOG, id)) return readCart();
+    const lines = readCart();
+    const existing = lines.find((line) => line.id === id);
+    const next = existing ? lines.map((line) => line.id === id ? { id, qty: Math.min(MAX_QUANTITY, line.qty + qty) } : line) : [...lines, { id, qty }];
+    return writeCart(next);
+  }
+  function setQuantity(id, qty) {
+    const lines = readCart();
+    if (qty < 1) return writeCart(lines.filter((line) => line.id !== id));
+    return writeCart(lines.map((line) => line.id === id ? { id, qty: Math.min(MAX_QUANTITY, qty) } : line));
   }
 
   // src/shared/money.ts
@@ -26,112 +116,328 @@
     }
     return value;
   }
-  function multiply(price, quantity) {
-    return cents(price * quantity);
-  }
-  function sum(values) {
-    return cents(values.reduce((total, value) => total + value, 0));
-  }
   var brlFormatter = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
   function formatBRL(value) {
     return brlFormatter.format(value / 100);
   }
 
-  // src/shared/catalog.ts
-  var PRODUCTS = {
-    creatina: { id: "cre", brand: "Integralmédica", name: "Creatina Hardcore 300g", price: cents(6e3) },
-    whey: { id: "whey", brand: "Synthesize", name: "Whey 100% Concentrado 907g", price: cents(12990) },
-    preTreino: { id: "pre", brand: "Darkness", name: "Pré-treino Évora XT 300g", price: cents(9990) }
-  };
-
-  // src/shared/quantity.ts
-  var MIN_QUANTITY = 1;
-  var MAX_QUANTITY = 20;
-  function clampQuantity(quantity) {
-    if (!Number.isFinite(quantity)) return MIN_QUANTITY;
-    return Math.min(MAX_QUANTITY, Math.max(MIN_QUANTITY, Math.trunc(quantity)));
-  }
-
-  // src/shared/theme.ts
-  var COLORS = {
-    wine: "#42121A",
-    cream: "#F1EADC",
-    ink: "#1D1512",
-    brandRed: "#D30310",
-    transparent: "transparent",
-    creamBorder: "rgba(241,234,220,.25)",
-    creamBorderSoft: "rgba(241,234,220,.2)",
-    redTint: "rgba(211,3,16,.12)",
-    redTintStrong: "rgba(211,3,16,.15)"
-  };
-
   // src/pages/carrinho.app.ts
-  var UPSELL_PRODUCT = PRODUCTS.preTreino;
-  var PAYMENT_METHODS = [
-    { label: "Pix", note: "Aprovação na hora" },
-    { label: "Cartão de crédito", note: "Em até [X]x" }
-  ];
-  function toCartItem(product) {
-    return { ...product, quantity: 1 };
+  var ROOT_ID = "cart-root";
+  var CHECKOUT_ENDPOINT = "/api/checkout";
+  var UPSELL_ID = "pre";
+  var CEP_STORAGE_KEY = "ff-cep-v1";
+  function h(tag, props = {}, ...children) {
+    const el = document.createElement(tag);
+    for (const [key, value] of Object.entries(props)) {
+      if (value === void 0 || value === false) continue;
+      if (key === "class") el.className = String(value);
+      else el.setAttribute(key, value === true ? "" : value);
+    }
+    for (const child of children) {
+      if (child === null || child === void 0 || child === false) continue;
+      el.append(typeof child === "string" ? document.createTextNode(child) : child);
+    }
+    return el;
   }
-  function countLabel(count) {
-    if (count === 0) return "Seu carrinho está vazio.";
-    return `${count} ${count === 1 ? "item escolhido" : "itens escolhidos"}`;
+  var brl = (value) => formatBRL(cents(value));
+  function savedCep() {
+    var _a;
+    try {
+      return (_a = window.localStorage.getItem(CEP_STORAGE_KEY)) != null ? _a : "";
+    } catch {
+      return "";
+    }
   }
-  var CartPage = class extends PageComponent {
-    constructor() {
-      super(...arguments);
-      this.state = {
-        paymentIndex: 0,
-        items: [toCartItem(PRODUCTS.creatina), toCartItem(PRODUCTS.whey)]
-      };
+  function saveCep(cep) {
+    try {
+      window.localStorage.setItem(CEP_STORAGE_KEY, cep);
+    } catch {
     }
-    changeQuantity(id, delta) {
-      this.setState(({ items }) => ({
-        items: items.map((item) => item.id === id ? { ...item, quantity: clampQuantity(item.quantity + delta) } : item)
-      }));
+  }
+  function formatCep(value) {
+    const digits = value.replace(/\D/g, "").slice(0, 8);
+    return digits.length > 5 ? `${digits.slice(0, 5)}-${digits.slice(5)}` : digits;
+  }
+  function formatPhone(value) {
+    const d = value.replace(/\D/g, "").slice(0, 11);
+    if (d.length <= 2) return d;
+    if (d.length <= 7) return `(${d.slice(0, 2)}) ${d.slice(2)}`;
+    return `(${d.slice(0, 2)}) ${d.slice(2, d.length - 4)}-${d.slice(-4)}`;
+  }
+  var FIELD_LABELS = {
+    name: "nome e sobrenome",
+    email: "e-mail",
+    phone: "WhatsApp com DDD",
+    cep: "CEP",
+    street: "rua",
+    number: "número",
+    district: "bairro"
+  };
+  var ERROR_MESSAGES = {
+    checkout_not_configured: "O pagamento online está sendo configurado. Fale com o atendimento para finalizar o pedido.",
+    outside_delivery_area: "Por enquanto entregamos só na cidade de São Paulo. Confira o CEP.",
+    empty_cart: "Seu carrinho está vazio.",
+    payment_provider_unreachable: "Não conseguimos falar com o Mercado Pago agora. Tente de novo em instantes.",
+    payment_provider_error: "O Mercado Pago recusou a criação do pagamento. Tente de novo ou fale com o atendimento."
+  };
+  var CheckoutPage = class {
+    constructor(root2) {
+      this.root = root2;
+      this.lines = readCart();
+      this.cep = savedCep();
+      this.busy = false;
+      this.message = "";
+      this.fieldErrors = /* @__PURE__ */ new Set();
+      this.form = {};
+      window.addEventListener(CART_EVENT, () => {
+        this.lines = readCart();
+        this.render();
+      });
+      this.render();
     }
-    removeItem(id) {
-      this.setState(({ items }) => ({ items: items.filter((item) => item.id !== id) }));
+    subtotal() {
+      return subtotalOf(this.lines);
     }
-    addUpsell() {
-      this.setState(
-        ({ items }) => items.some((item) => item.id === UPSELL_PRODUCT.id) ? {} : { items: [...items, toCartItem(UPSELL_PRODUCT)] }
+    shipping() {
+      return shippingFor(this.cep, this.subtotal());
+    }
+    render() {
+      var _a;
+      const focusedId = document.activeElement instanceof HTMLElement ? document.activeElement.id : "";
+      this.root.replaceChildren(this.lines.length ? this.full() : this.empty());
+      if (focusedId) (_a = document.getElementById(focusedId)) == null ? void 0 : _a.focus();
+    }
+    empty() {
+      return h(
+        "div",
+        { class: "co-empty" },
+        h("p", { class: "co-lede" }, "Seu carrinho está vazio."),
+        h("a", { class: "co-btn", href: "index.html#produtos" }, "Ver suplementos")
       );
     }
-    renderVals() {
-      const { items, paymentIndex } = this.state;
-      const subtotal = sum(items.map((item) => multiply(item.price, item.quantity)));
-      const itemCount = items.reduce((total, item) => total + item.quantity, 0);
-      return {
-        countLabel: countLabel(itemCount),
-        items: items.map((item) => ({
-          brand: item.brand,
-          name: item.name,
-          qty: item.quantity,
-          unit: formatBRL(item.price),
-          total: formatBRL(multiply(item.price, item.quantity)),
-          inc: () => this.changeQuantity(item.id, 1),
-          dec: () => this.changeQuantity(item.id, -1),
-          remove: () => this.removeItem(item.id)
-        })),
-        showUpsell: !items.some((item) => item.id === UPSELL_PRODUCT.id),
-        addBar: () => this.addUpsell(),
-        subtotal: formatBRL(subtotal),
-        total: formatBRL(subtotal),
-        payments: PAYMENT_METHODS.map((method, index) => {
-          const active = paymentIndex === index;
-          return {
-            label: method.label,
-            note: method.note,
-            on: active,
-            border: active ? COLORS.brandRed : COLORS.creamBorderSoft,
-            bg: active ? COLORS.redTintStrong : COLORS.transparent,
-            pick: () => this.setState({ paymentIndex: index })
-          };
-        })
-      };
+    full() {
+      return h("div", { class: "co-grid" }, this.itemsColumn(), this.summaryColumn());
+    }
+    itemsColumn() {
+      const count = this.lines.reduce((t, l) => t + l.qty, 0);
+      const hasUpsell = this.lines.some((l) => l.id === UPSELL_ID || l.id === "kit-alta");
+      return h(
+        "div",
+        { class: "co-items" },
+        h("p", { class: "co-lede" }, `${count} ${count === 1 ? "item escolhido" : "itens escolhidos"}`),
+        ...this.lines.map((line) => this.itemRow(line)),
+        !hasUpsell && this.upsell(),
+        h("a", { class: "co-link", href: "index.html#produtos" }, "Continuar comprando")
+      );
+    }
+    itemRow(line) {
+      const item = CATALOG[line.id];
+      if (!item) return h("div");
+      const dec = h("button", { type: "button", class: "co-step", "aria-label": `Diminuir quantidade de ${item.name}` }, "−");
+      const inc = h("button", { type: "button", class: "co-step", "aria-label": `Aumentar quantidade de ${item.name}`, disabled: line.qty >= MAX_QUANTITY }, "+");
+      const remove = h("button", { type: "button", class: "co-remove", "aria-label": `Remover ${item.name}` }, "Remover");
+      dec.addEventListener("click", () => setQuantity(line.id, line.qty - 1));
+      inc.addEventListener("click", () => setQuantity(line.id, line.qty + 1));
+      remove.addEventListener("click", () => setQuantity(line.id, 0));
+      const thumb = item.image ? h("img", { src: item.image, alt: "", width: "80", height: "80", loading: "lazy", class: item.kind === "kit" ? "co-thumb co-thumb--photo" : "co-thumb" }) : h("span", { class: "co-thumb co-thumb--empty", "aria-hidden": "true" }, "FF");
+      return h(
+        "article",
+        { class: "co-item" },
+        thumb,
+        h(
+          "div",
+          { class: "co-item-info" },
+          h("span", { class: "co-brand" }, item.brand),
+          h("h3", { class: "co-name" }, item.name),
+          item.includes && h("span", { class: "co-meta" }, `Inclui: ${item.includes.join(", ")}`),
+          h("span", { class: "co-meta" }, `${brl(item.price)} cada`)
+        ),
+        h("div", { class: "co-qty", role: "group", "aria-label": "Quantidade" }, dec, h("span", { "aria-live": "polite" }, String(line.qty)), inc),
+        h("strong", { class: "co-line-total" }, brl(item.price * line.qty)),
+        remove
+      );
+    }
+    upsell() {
+      var _a, _b;
+      const item = CATALOG[UPSELL_ID];
+      const add = h("button", { type: "button", class: "co-btn co-btn--dark" }, "Adicionar");
+      add.addEventListener("click", () => addToCart(UPSELL_ID, 1));
+      return h(
+        "div",
+        { class: "co-upsell" },
+        h("div", {}, h("strong", {}, "Combine com um pré-treino"), h("span", { class: "co-meta" }, `${(_a = item == null ? void 0 : item.name) != null ? _a : ""} · ${brl((_b = item == null ? void 0 : item.price) != null ? _b : 0)}`)),
+        add
+      );
+    }
+    summaryColumn() {
+      var _a;
+      const subtotal = this.subtotal();
+      const ship = this.shipping();
+      const cepDigits = normalizeCep(this.cep);
+      const missing = FREE_SHIPPING_FROM - subtotal;
+      const cepInput = h("input", {
+        id: "co-cep",
+        name: "cep",
+        inputmode: "numeric",
+        autocomplete: "postal-code",
+        maxlength: "9",
+        placeholder: "00000-000",
+        value: formatCep(this.cep),
+        "aria-invalid": this.fieldErrors.has("cep") ? "true" : void 0,
+        required: true
+      });
+      cepInput.addEventListener("input", () => {
+        cepInput.value = formatCep(cepInput.value);
+        const digits = cepInput.value.replace(/\D/g, "");
+        if (digits.length === 8 || this.cep.replace(/\D/g, "").length === 8) {
+          this.cep = digits;
+          saveCep(digits);
+          this.fieldErrors.delete("cep");
+          this.render();
+        } else {
+          this.cep = digits;
+        }
+      });
+      let shippingLine;
+      if (!cepDigits) shippingLine = h("span", { class: "co-meta" }, "Digite o CEP para calcular o frete.");
+      else if (!ship) shippingLine = h("span", { class: "co-error" }, "Por enquanto entregamos só na cidade de São Paulo.");
+      else shippingLine = h("span", { class: "co-meta" }, `Motoboy · ${ship.region}`);
+      const total = subtotal + ((_a = ship == null ? void 0 : ship.price) != null ? _a : 0);
+      return h(
+        "aside",
+        { class: "co-summary", "aria-label": "Resumo e entrega" },
+        h("h2", { class: "co-h2" }, "Resumo"),
+        h("div", { class: "co-row" }, h("span", {}, "Subtotal"), h("strong", {}, brl(subtotal))),
+        h("label", { class: "co-label", for: "co-cep" }, "CEP de entrega"),
+        cepInput,
+        h("div", { class: "co-row" }, h("span", {}, "Frete"), h("strong", {}, ship ? ship.free ? "Grátis" : brl(ship.price) : "—")),
+        shippingLine,
+        missing > 0 ? h("p", { class: "co-free" }, `Faltam ${brl(missing)} para frete grátis.`) : h("p", { class: "co-free co-free--ok" }, "Você ganhou frete grátis."),
+        h("div", { class: "co-row co-total" }, h("span", {}, "Total"), h("strong", {}, brl(total))),
+        this.deliveryForm()
+      );
+    }
+    field(id, label, attrs, format) {
+      var _a, _b;
+      const input = h("input", {
+        id: `co-${id}`,
+        name: id,
+        value: (_a = this.form[id]) != null ? _a : "",
+        required: (_b = attrs.required) != null ? _b : true,
+        "aria-invalid": this.fieldErrors.has(id) ? "true" : void 0,
+        ...attrs
+      });
+      input.addEventListener("input", () => {
+        if (format) input.value = format(input.value);
+        this.form[id] = input.value;
+        if (this.fieldErrors.delete(id)) input.removeAttribute("aria-invalid");
+      });
+      return h("div", { class: "co-field" }, h("label", { class: "co-label", for: `co-${id}` }, label), input);
+    }
+    deliveryForm() {
+      const consent = h("input", { type: "checkbox", id: "co-consent", name: "consent", required: true, checked: this.form.consent === "1" });
+      consent.addEventListener("change", () => {
+        this.form.consent = consent.checked ? "1" : "";
+      });
+      const submit = h("button", { type: "submit", class: "co-btn co-btn--pay", disabled: this.busy }, this.busy ? "Abrindo o pagamento…" : "Pagar com Mercado Pago");
+      const form = h(
+        "form",
+        { class: "co-form", novalidate: true, "aria-describedby": "co-pay-note" },
+        h("h2", { class: "co-h2" }, "Dados para entrega"),
+        this.field("name", "Nome e sobrenome", { autocomplete: "name", maxlength: "80" }),
+        this.field("email", "E-mail", { type: "email", autocomplete: "email", maxlength: "120" }),
+        this.field("phone", "WhatsApp com DDD", { type: "tel", autocomplete: "tel-national", inputmode: "tel", maxlength: "16" }, formatPhone),
+        this.field("street", "Rua", { autocomplete: "address-line1", maxlength: "120" }),
+        h(
+          "div",
+          { class: "co-two" },
+          this.field("number", "Número", { autocomplete: "off", maxlength: "12", inputmode: "numeric" }),
+          this.field("complement", "Complemento", { autocomplete: "address-line2", maxlength: "60", required: false })
+        ),
+        this.field("district", "Bairro", { autocomplete: "address-level3", maxlength: "60" }),
+        h(
+          "label",
+          { class: "co-check", for: "co-consent" },
+          consent,
+          h("span", {}, "Li e aceito os ", h("a", { href: "termos.html" }, "termos de uso"), " e a ", h("a", { href: "privacidade.html" }, "política de privacidade"), ".")
+        ),
+        this.message && h("p", { class: "co-error", role: "alert" }, this.message),
+        submit,
+        h("p", { id: "co-pay-note", class: "co-meta" }, "Você escolhe Pix ou cartão (até 12x) na página segura do Mercado Pago. A Final Form não recebe nem guarda os dados do seu cartão.")
+      );
+      form.addEventListener("submit", (event) => {
+        event.preventDefault();
+        void this.pay();
+      });
+      return form;
+    }
+    validate() {
+      var _a, _b, _c, _d, _e, _f;
+      const errors = /* @__PURE__ */ new Set();
+      const f = this.form;
+      if (((_a = f.name) != null ? _a : "").trim().split(/\s+/).length < 2) errors.add("name");
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(((_b = f.email) != null ? _b : "").trim())) errors.add("email");
+      const phone = ((_c = f.phone) != null ? _c : "").replace(/\D/g, "");
+      if (phone.length < 10 || phone.length > 11) errors.add("phone");
+      if (!normalizeCep(this.cep) || !this.shipping()) errors.add("cep");
+      if (((_d = f.street) != null ? _d : "").trim().length < 3) errors.add("street");
+      if (!((_e = f.number) != null ? _e : "").trim()) errors.add("number");
+      if (((_f = f.district) != null ? _f : "").trim().length < 2) errors.add("district");
+      this.fieldErrors = errors;
+      if (errors.size) {
+        this.message = `Confira: ${[...errors].map((key) => {
+          var _a2;
+          return (_a2 = FIELD_LABELS[key]) != null ? _a2 : key;
+        }).join(", ")}.`;
+        return false;
+      }
+      if (f.consent !== "1") {
+        this.message = "Para continuar, aceite os termos de uso e a política de privacidade.";
+        return false;
+      }
+      return true;
+    }
+    async pay() {
+      var _a, _b, _c, _d;
+      if (this.busy) return;
+      this.message = "";
+      if (!this.validate()) {
+        this.render();
+        const first = [...this.fieldErrors][0];
+        (_a = document.getElementById(first ? `co-${first}` : "co-consent")) == null ? void 0 : _a.focus();
+        return;
+      }
+      this.busy = true;
+      this.render();
+      try {
+        const response = await fetch(CHECKOUT_ENDPOINT, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            items: this.lines,
+            customer: { ...this.form, cep: this.cep, consent: void 0 }
+          })
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok || !data.url) {
+          if ((_b = data.fields) == null ? void 0 : _b.length) this.fieldErrors = new Set(data.fields);
+          this.message = (_d = ERROR_MESSAGES[(_c = data.error) != null ? _c : ""]) != null ? _d : "Não foi possível abrir o pagamento. Confira os dados e tente de novo.";
+          return;
+        }
+        const host = new URL(data.url).hostname;
+        if (!/(^|\.)mercadopago\.com\.br$/.test(host)) {
+          this.message = "Endereço de pagamento inválido. Fale com o atendimento.";
+          return;
+        }
+        window.location.assign(data.url);
+      } catch {
+        this.message = "Sem conexão. Confira a internet e tente de novo.";
+      } finally {
+        this.busy = false;
+        if (this.message) this.render();
+      }
     }
   };
-  mountPage(CartPage);
+  var root = document.getElementById(ROOT_ID);
+  if (root) new CheckoutPage(root);
 })();

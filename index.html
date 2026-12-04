@@ -14,7 +14,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@1,600;1,700;1,800&amp;family=Gloock&amp;family=Inter+Tight:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/carousel.css">
 <link rel="stylesheet" href="assets/layout.css?v=5">
-<link rel="stylesheet" href="assets/home.css?v=9">
+<link rel="stylesheet" href="assets/home.css?v=10">
 <style>
 body{margin:0;background:#F6F1E8}
 a{color:inherit;text-decoration:none}
@@ -59,7 +59,7 @@ img{max-width:100%}
 <a class="hd-link hd-link--extra" href="#sac"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="3" y="14" width="4" height="6" rx="1.5"/><rect x="17" y="14" width="4" height="6" rx="1.5"/><path d="M19 20a4 4 0 0 1-4 2h-2"/></svg><span><strong>Atendimento</strong><u>Todos os dias, 7h às 22h</u></span></a>
 <div style="display: flex; gap: 10px; align-items: center; margin-left: auto">
 <button class="btn mbtn" data-menu="1" aria-label="Abrir menu" aria-expanded="false" style="display: none; width: 44px; height: 44px; border-radius: 22px; border: 1px solid rgba(241,234,220,.25); background: transparent; color: #F1EADC; align-items: center; justify-content: center; cursor: pointer"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
-<a class="btn" href="carrinho.html" aria-label="Carrinho, 0 itens" style="height: 44px; padding: 0 18px; border-radius: 22px; border: 0; background: #D30310; color: #FFFFFF; font: 600 14px 'Inter Tight', sans-serif; display: flex; align-items: center; gap: 8px; cursor: pointer"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 7h12l-1 13H7L6 7z"/><path d="M9 7a3 3 0 0 1 6 0"/></svg><span class="hide-sm">Carrinho </span>(0)</a>
+<a class="btn" href="carrinho.html" aria-label="Carrinho, 0 itens" style="height: 44px; padding: 0 18px; border-radius: 22px; border: 0; background: #D30310; color: #FFFFFF; font: 600 14px 'Inter Tight', sans-serif; display: flex; align-items: center; gap: 8px; cursor: pointer"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 7h12l-1 13H7L6 7z"/><path d="M9 7a3 3 0 0 1 6 0"/></svg><span><span class="hide-sm">Carrinho </span>(<span data-cart-count>0</span>)</span></a>
 </div>
 </div>
 <div class="hd-navwrap"><nav class="nav hd-nav" aria-label="Categorias">
@@ -112,13 +112,13 @@ img{max-width:100%}
 <div class="wrap">
 <div class="sec-head" data-reveal="left"><h2 id="destaque-t" class="t-display t-m slash">Destaque da semana</h2></div>
 <div class="feature">
-<a class="stage" href="produto.html" data-reveal="scale" aria-label="Ver Pré-treino Évora XT 300g"><span class="stage-tag">Destaque</span>[Foto do produto]</a>
+<div class="stage" data-reveal="scale"><span class="stage-tag">Destaque</span>[Foto do produto]</div>
 <div data-reveal>
 <p class="f-brand">Pré-treino da Darkness</p>
 <h3 class="t-display t-l">Évora XT<br>300g</h3>
 <p class="lede">Energia e foco com o dobro de cafeína, para treino pesado. Combina com a Creatina Hardcore no kit Alta Performance.</p>
 <div class="f-price"><strong>R$ 99,90</strong><span>no Pix ou cartão</span></div>
-<div class="f-actions"><a class="cta" href="produto.html">Adicionar ao carrinho</a><a class="cta cta--ghost" href="kits.html#kit-alta-performance">Ver no kit com 10% OFF</a></div>
+<div class="f-actions"><button type="button" class="cta" data-add-to-cart="pre">Adicionar ao carrinho</button><a class="cta cta--ghost" href="kits.html#kit-alta-performance">Ver no kit com 10% OFF</a></div>
 </div>
 </div>
 </div>
@@ -216,29 +216,29 @@ img{max-width:100%}
 <div class="cyl-stage">
 <div class="grid4 cyl-ring" data-catalog data-cylinder-ring>
 <article class="pc" data-cat="pre-treino">
-<a class="pc-img" href="produto.html" tabindex="-1" aria-hidden="true">[Foto do produto]</a>
-<div class="pc-body"><span class="pc-brand">Darkness</span><h3 class="pc-name"><a href="produto.html">Pré-treino Évora XT 300g</a></h3><span class="pc-desc">Energia e foco com o dobro de cafeína.</span>
-<div class="pc-foot"><span class="pc-price">R$ 99,90</span><a class="cta cta--sm" href="produto.html">Comprar</a></div></div>
+<span class="pc-img" aria-hidden="true">[Foto do produto]</span>
+<div class="pc-body"><span class="pc-brand">Darkness</span><h3 class="pc-name">Pré-treino Évora XT 300g</h3><span class="pc-desc">Energia e foco com o dobro de cafeína.</span>
+<div class="pc-foot"><span class="pc-price">R$ 99,90</span><button type="button" class="cta cta--sm" data-add-to-cart="pre" aria-label="Comprar Pré-treino Évora XT 300g">Comprar</button></div></div>
 </article>
 <article class="pc" data-cat="pre-treino">
-<a class="pc-img" href="produto.html" tabindex="-1" aria-hidden="true"><img class="pc-photo" src="assets/produtos/bope-black-skull-300g.webp" alt="" width="300" height="300" loading="lazy"></a>
-<div class="pc-body"><span class="pc-brand">Black Skull</span><h3 class="pc-name"><a href="produto.html">Pré-treino B.O.P.E 300g</a></h3><span class="pc-desc">Energia e foco para o treino do dia a dia.</span>
-<div class="pc-foot"><span class="pc-price">R$ 50,00</span><a class="cta cta--sm" href="produto.html">Comprar</a></div></div>
+<span class="pc-img" aria-hidden="true"><img class="pc-photo" src="assets/produtos/bope-black-skull-300g.webp" alt="" width="300" height="300" loading="lazy"></span>
+<div class="pc-body"><span class="pc-brand">Black Skull</span><h3 class="pc-name">Pré-treino B.O.P.E 300g</h3><span class="pc-desc">Energia e foco para o treino do dia a dia.</span>
+<div class="pc-foot"><span class="pc-price">R$ 50,00</span><button type="button" class="cta cta--sm" data-add-to-cart="bope" aria-label="Comprar Pré-treino B.O.P.E 300g">Comprar</button></div></div>
 </article>
 <article class="pc" data-cat="proteina">
-<a class="pc-img" href="produto.html" tabindex="-1" aria-hidden="true"><img class="pc-photo" src="assets/produtos/whey-synthesize-907g.webp" alt="" width="300" height="300" loading="lazy"></a>
-<div class="pc-body"><span class="pc-brand">Synthesize</span><h3 class="pc-name"><a href="produto.html">Whey 100% Concentrado 907g</a></h3><span class="pc-desc">21 g de proteína por dose para a recuperação.</span>
-<div class="pc-foot"><span class="pc-price">R$ 129,90</span><a class="cta cta--sm" href="produto.html">Comprar</a></div></div>
+<span class="pc-img" aria-hidden="true"><img class="pc-photo" src="assets/produtos/whey-synthesize-907g.webp" alt="" width="300" height="300" loading="lazy"></span>
+<div class="pc-body"><span class="pc-brand">Synthesize</span><h3 class="pc-name">Whey 100% Concentrado 907g</h3><span class="pc-desc">21 g de proteína por dose para a recuperação.</span>
+<div class="pc-foot"><span class="pc-price">R$ 129,90</span><button type="button" class="cta cta--sm" data-add-to-cart="whey" aria-label="Comprar Whey 100% Concentrado 907g">Comprar</button></div></div>
 </article>
 <article class="pc" data-cat="creatina">
 <a class="pc-img" href="produto.html" tabindex="-1" aria-hidden="true"><img class="pc-photo" src="assets/produtos/creatina-hardcore-300g.webp" alt="" width="300" height="300" loading="lazy"></a>
 <div class="pc-body"><span class="pc-brand">Integralmédica</span><h3 class="pc-name"><a href="produto.html">Creatina Hardcore 300g</a></h3><span class="pc-desc">Creatina monohidratada pura.</span>
-<div class="pc-foot"><span class="pc-price">R$ 60,00</span><a class="cta cta--sm" href="produto.html">Comprar</a></div></div>
+<div class="pc-foot"><span class="pc-price">R$ 60,00</span><button type="button" class="cta cta--sm" data-add-to-cart="cre" aria-label="Comprar Creatina Hardcore 300g">Comprar</button></div></div>
 </article>
 <article class="pc" data-cat="barras">
-<a class="pc-img" href="produto.html" tabindex="-1" aria-hidden="true"><img class="pc-photo" src="assets/produtos/protein-crisp-bar.webp" alt="" width="300" height="300" loading="lazy"></a>
-<div class="pc-body"><span class="pc-brand">Integralmédica</span><h3 class="pc-name"><a href="produto.html">Protein Crisp Bar 45g</a></h3><span class="pc-desc">Lanche proteico para levar na bolsa.</span>
-<div class="pc-foot"><span class="pc-price">R$ 9,90</span><a class="cta cta--sm" href="produto.html">Comprar</a></div></div>
+<span class="pc-img" aria-hidden="true"><img class="pc-photo" src="assets/produtos/protein-crisp-bar.webp" alt="" width="300" height="300" loading="lazy"></span>
+<div class="pc-body"><span class="pc-brand">Integralmédica</span><h3 class="pc-name">Protein Crisp Bar 45g</h3><span class="pc-desc">Lanche proteico para levar na bolsa.</span>
+<div class="pc-foot"><span class="pc-price">R$ 9,90</span><button type="button" class="cta cta--sm" data-add-to-cart="crisp" aria-label="Comprar Protein Crisp Bar 45g">Comprar</button></div></div>
 </article>
 </div>
 </div>
