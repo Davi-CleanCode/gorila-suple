@@ -5,7 +5,7 @@
  * e cria uma preferência no Mercado Pago (Checkout Pro). Devolve o link de pagamento.
  *
  * Variáveis de ambiente (Vercel → Settings → Environment Variables):
- *   MP_ACCESS_TOKEN  Access Token do Mercado Pago (TEST-... para testes, APP_USR-... em produção)
+ *   MP_ACCESS_TOKEN  Access Token do Mercado Pago (credencial de teste ou de produção; contas novas usam APP_USR- nas duas)
  *   SITE_URL         Endereço público do site, ex.: https://gorila-suple.vercel.app
  *   ORIGEM_CEP       CEP de onde o motoboy sai (frete por distância)
  *   ORIGEM_COORDS    opcional: "lat,lng" do ponto de saída, se a API de CEP não tiver coordenadas
