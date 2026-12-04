@@ -39,9 +39,9 @@
 
   // src/shared/catalog.ts
   var PRODUCTS = {
-    creatina: { id: "cre", brand: "Integralmédica", name: "Creatina Hardcore 300g", price: cents(5990) },
-    whey: { id: "whey", brand: "Integralmédica", name: "Whey 100% Pure 900g", price: cents(14990) },
-    preTreino: { id: "pre", brand: "Darkness", name: "Pré-treino Évora PW 300g", price: cents(11990) }
+    creatina: { id: "cre", brand: "Integralmédica", name: "Creatina Hardcore 300g", price: cents(6e3) },
+    whey: { id: "whey", brand: "Synthesize", name: "Whey 100% Concentrado 907g", price: cents(12990) },
+    preTreino: { id: "pre", brand: "Darkness", name: "Pré-treino Évora XT 300g", price: cents(9990) }
   };
 
   // src/shared/quantity.ts
