@@ -11,6 +11,16 @@ const ROOT_ID = 'cart-root';
 const CHECKOUT_ENDPOINT = '/api/checkout';
 const UPSELL_ID = 'pre';
 const CEP_STORAGE_KEY = 'ff-cep-v1';
+const SHIPPING_ENDPOINT = '/api/frete';
+
+interface Quote {
+  readonly cep: string;
+  readonly basePrice: number;
+  readonly region: string;
+  readonly address: { street: string; district: string };
+}
+
+type QuoteState = { status: 'idle' } | { status: 'loading'; cep: string } | { status: 'ok'; quote: Quote } | { status: 'outside'; cep: string };
 
 type Child = Node | string | null | undefined | false;
 
@@ -87,6 +97,7 @@ class CheckoutPage {
   private message = '';
   private fieldErrors = new Set<string>();
   private readonly form: Record<string, string> = {};
+  private quoteState: QuoteState = { status: 'idle' };
 
   constructor(private readonly root: HTMLElement) {
     window.addEventListener(CART_EVENT, () => {
@@ -94,14 +105,47 @@ class CheckoutPage {
       this.render();
     });
     this.render();
+    if (normalizeCep(this.cep)) void this.fetchQuote(this.cep);
   }
 
   private subtotal(): number {
     return subtotalOf(this.lines);
   }
 
-  private shipping() {
-    return shippingFor(this.cep, this.subtotal());
+  /** Frete da cotação (distância) com o frete grátis aplicado pelo subtotal atual. */
+  private shipping(): { price: number; region: string; free: boolean } | null {
+    const cep = normalizeCep(this.cep);
+    if (!cep) return null;
+    const free = this.subtotal() >= FREE_SHIPPING_FROM;
+    const q = this.quoteState;
+    if (q.status === 'ok' && q.quote.cep === cep) return { price: free ? 0 : q.quote.basePrice, region: q.quote.region, free };
+    if (q.status === 'outside' && q.cep === cep) return null;
+    if (q.status === 'loading') return null;
+    return shippingFor(cep, this.subtotal()); // sem conexão com a API: tabela por região
+  }
+
+  private async fetchQuote(cep: string): Promise<void> {
+    const digits = normalizeCep(cep);
+    if (!digits) return;
+    this.quoteState = { status: 'loading', cep: digits };
+    this.render();
+    try {
+      const res = await fetch(`${SHIPPING_ENDPOINT}?cep=${digits}&subtotal=${this.subtotal()}`);
+      if (normalizeCep(this.cep) !== digits) return; // o CEP mudou enquanto calculava
+      if (res.status === 422 || res.status === 400) {
+        this.quoteState = { status: 'outside', cep: digits };
+      } else if (res.ok) {
+        const data = (await res.json()) as { basePrice: number; region: string; address: { street: string; district: string } };
+        this.quoteState = { status: 'ok', quote: { cep: digits, basePrice: data.basePrice, region: data.region, address: data.address } };
+        if (!this.form.street && data.address.street) this.form.street = data.address.street;
+        if (!this.form.district && data.address.district) this.form.district = data.address.district;
+      } else {
+        this.quoteState = { status: 'idle' };
+      }
+    } catch {
+      this.quoteState = { status: 'idle' };
+    }
+    this.render();
   }
 
   private render(): void {
@@ -193,18 +237,21 @@ class CheckoutPage {
     cepInput.addEventListener('input', () => {
       cepInput.value = formatCep(cepInput.value);
       const digits = cepInput.value.replace(/\D/g, '');
-      if (digits.length === 8 || this.cep.replace(/\D/g, '').length === 8) {
-        this.cep = digits;
+      const wasComplete = this.cep.replace(/\D/g, '').length === 8;
+      this.cep = digits;
+      if (digits.length === 8) {
         saveCep(digits);
         this.fieldErrors.delete('cep');
+        void this.fetchQuote(digits);
+      } else if (wasComplete) {
+        this.quoteState = { status: 'idle' };
         this.render();
-      } else {
-        this.cep = digits;
       }
     });
 
     let shippingLine: Child;
     if (!cepDigits) shippingLine = h('span', { class: 'co-meta' }, 'Digite o CEP para calcular o frete.');
+    else if (this.quoteState.status === 'loading') shippingLine = h('span', { class: 'co-meta' }, 'Calculando o frete…');
     else if (!ship) shippingLine = h('span', { class: 'co-error' }, 'Por enquanto entregamos só na cidade de São Paulo.');
     else shippingLine = h('span', { class: 'co-meta' }, `Motoboy · ${ship.region}`);
 
@@ -245,7 +292,7 @@ class CheckoutPage {
     consent.addEventListener('change', () => {
       this.form.consent = consent.checked ? '1' : '';
     });
-    const submit = h('button', { type: 'submit', class: 'co-btn co-btn--pay', disabled: this.busy }, this.busy ? 'Abrindo o pagamento…' : 'Pagar com Mercado Pago');
+    const submit = h('button', { type: 'submit', class: 'co-btn co-btn--pay', disabled: this.busy }, this.busy ? 'Abrindo o pagamento…' : 'Pagar');
 
     const form = h(
       'form',

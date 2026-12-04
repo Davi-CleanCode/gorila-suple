@@ -64,6 +64,11 @@ Para ativar, em Vercel → Settings → Environment Variables:
 |---|---|
 | `MP_ACCESS_TOKEN` | Access Token do Mercado Pago (`TEST-...` para testar, `APP_USR-...` para vender) |
 | `SITE_URL` | `https://gorila-suple.vercel.app` (ou o domínio próprio) |
+| `ORIGEM_CEP` | CEP de onde o motoboy sai (ativa o frete por distância) |
 
-Sem essas variáveis, o checkout mostra a mensagem para falar com o atendimento.
+Sem `MP_ACCESS_TOKEN` e `SITE_URL`, o checkout mostra a mensagem para falar com o atendimento.
+
+Frete: `api/_shipping.mjs` consulta o CEP na BrasilAPI (gratuita), mede a distância até `ORIGEM_CEP` e cobra
+taxa base + valor por km (`MOTOBOY_RATE`). Sem `ORIGEM_CEP` ou sem coordenadas, usa a tabela por região de `api/_catalog.mjs`.
+O formulário preenche rua e bairro pelo CEP.
 Os pedidos pagos aparecem no painel do Mercado Pago, com o endereço de entrega e o WhatsApp no campo de informações adicionais.

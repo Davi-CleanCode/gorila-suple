@@ -126,6 +126,7 @@
   var CHECKOUT_ENDPOINT = "/api/checkout";
   var UPSELL_ID = "pre";
   var CEP_STORAGE_KEY = "ff-cep-v1";
+  var SHIPPING_ENDPOINT = "/api/frete";
   function h(tag, props = {}, ...children) {
     const el = document.createElement(tag);
     for (const [key, value] of Object.entries(props)) {
@@ -189,17 +190,50 @@
       this.message = "";
       this.fieldErrors = /* @__PURE__ */ new Set();
       this.form = {};
+      this.quoteState = { status: "idle" };
       window.addEventListener(CART_EVENT, () => {
         this.lines = readCart();
         this.render();
       });
       this.render();
+      if (normalizeCep(this.cep)) void this.fetchQuote(this.cep);
     }
     subtotal() {
       return subtotalOf(this.lines);
     }
+    /** Frete da cotação (distância) com o frete grátis aplicado pelo subtotal atual. */
     shipping() {
-      return shippingFor(this.cep, this.subtotal());
+      const cep = normalizeCep(this.cep);
+      if (!cep) return null;
+      const free = this.subtotal() >= FREE_SHIPPING_FROM;
+      const q = this.quoteState;
+      if (q.status === "ok" && q.quote.cep === cep) return { price: free ? 0 : q.quote.basePrice, region: q.quote.region, free };
+      if (q.status === "outside" && q.cep === cep) return null;
+      if (q.status === "loading") return null;
+      return shippingFor(cep, this.subtotal());
+    }
+    async fetchQuote(cep) {
+      const digits = normalizeCep(cep);
+      if (!digits) return;
+      this.quoteState = { status: "loading", cep: digits };
+      this.render();
+      try {
+        const res = await fetch(`${SHIPPING_ENDPOINT}?cep=${digits}&subtotal=${this.subtotal()}`);
+        if (normalizeCep(this.cep) !== digits) return;
+        if (res.status === 422 || res.status === 400) {
+          this.quoteState = { status: "outside", cep: digits };
+        } else if (res.ok) {
+          const data = await res.json();
+          this.quoteState = { status: "ok", quote: { cep: digits, basePrice: data.basePrice, region: data.region, address: data.address } };
+          if (!this.form.street && data.address.street) this.form.street = data.address.street;
+          if (!this.form.district && data.address.district) this.form.district = data.address.district;
+        } else {
+          this.quoteState = { status: "idle" };
+        }
+      } catch {
+        this.quoteState = { status: "idle" };
+      }
+      this.render();
     }
     render() {
       var _a;
@@ -289,17 +323,20 @@
       cepInput.addEventListener("input", () => {
         cepInput.value = formatCep(cepInput.value);
         const digits = cepInput.value.replace(/\D/g, "");
-        if (digits.length === 8 || this.cep.replace(/\D/g, "").length === 8) {
-          this.cep = digits;
+        const wasComplete = this.cep.replace(/\D/g, "").length === 8;
+        this.cep = digits;
+        if (digits.length === 8) {
           saveCep(digits);
           this.fieldErrors.delete("cep");
+          void this.fetchQuote(digits);
+        } else if (wasComplete) {
+          this.quoteState = { status: "idle" };
           this.render();
-        } else {
-          this.cep = digits;
         }
       });
       let shippingLine;
       if (!cepDigits) shippingLine = h("span", { class: "co-meta" }, "Digite o CEP para calcular o frete.");
+      else if (this.quoteState.status === "loading") shippingLine = h("span", { class: "co-meta" }, "Calculando o frete…");
       else if (!ship) shippingLine = h("span", { class: "co-error" }, "Por enquanto entregamos só na cidade de São Paulo.");
       else shippingLine = h("span", { class: "co-meta" }, `Motoboy · ${ship.region}`);
       const total = subtotal + ((_a = ship == null ? void 0 : ship.price) != null ? _a : 0);
@@ -339,7 +376,7 @@
       consent.addEventListener("change", () => {
         this.form.consent = consent.checked ? "1" : "";
       });
-      const submit = h("button", { type: "submit", class: "co-btn co-btn--pay", disabled: this.busy }, this.busy ? "Abrindo o pagamento…" : "Pagar com Mercado Pago");
+      const submit = h("button", { type: "submit", class: "co-btn co-btn--pay", disabled: this.busy }, this.busy ? "Abrindo o pagamento…" : "Pagar");
       const form = h(
         "form",
         { class: "co-form", novalidate: true, "aria-describedby": "co-pay-note" },

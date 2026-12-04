@@ -7,11 +7,13 @@
  * Variáveis de ambiente (Vercel → Settings → Environment Variables):
  *   MP_ACCESS_TOKEN  Access Token do Mercado Pago (TEST-... para testes, APP_USR-... em produção)
  *   SITE_URL         Endereço público do site, ex.: https://gorila-suple.vercel.app
+ *   ORIGEM_CEP       CEP de onde o motoboy sai (frete por distância)
  *
  * O navegador nunca define preço, frete ou total: só envia ids e quantidades.
  */
 import { randomUUID } from 'node:crypto';
-import { CATALOG, sanitizeLines, shippingFor, subtotalOf, normalizeCep } from './_catalog.mjs';
+import { CATALOG, sanitizeLines, subtotalOf, normalizeCep } from './_catalog.mjs';
+import { quoteShipping } from './_shipping.mjs';
 
 const MP_PREFERENCES_URL = 'https://api.mercadopago.com/checkout/preferences';
 const MAX_BODY_BYTES = 8 * 1024;
@@ -113,7 +115,7 @@ export default async function handler(req, res) {
   if (customer.errors.length) return send(res, 422, { error: 'invalid_customer', fields: customer.errors });
 
   const subtotal = subtotalOf(lines);
-  const shipping = shippingFor(customer.data.cep, subtotal);
+  const shipping = await quoteShipping(customer.data.cep, subtotal);
   if (!shipping) return send(res, 422, { error: 'outside_delivery_area', fields: ['cep'] });
 
   const orderId = `FF-${Date.now().toString(36).toUpperCase()}-${randomUUID().slice(0, 6).toUpperCase()}`;
@@ -151,6 +153,7 @@ export default async function handler(req, res) {
       pedido: orderId,
       entrega: `${street}, ${number}${complement ? ` - ${complement}` : ''} - ${district} - CEP ${cep}`,
       regiao: shipping.region,
+      frete_calculo: shipping.method,
       whatsapp: phone,
     },
   };
