@@ -181,7 +181,8 @@
       name: "Kit Alta Performance",
       price: 26082,
       image: "assets/whey-bag.jpg",
-      includes: ["Pré-treino Évora XT 300g", "Creatina Hardcore 300g", "Whey 100% Concentrado 907g"]
+      includes: ["Pré-treino Évora XT 300g", "Creatina Hardcore 300g", "Whey 100% Concentrado 907g"],
+      parts: ["pre", "cre", "whey"]
     },
     "kit-iniciante": {
       id: "kit-iniciante",
@@ -190,9 +191,32 @@
       name: "Kit Iniciante",
       price: 17091,
       image: "assets/hero-creatina.jpg",
-      includes: ["Whey 100% Concentrado 907g", "Creatina Hardcore 300g"]
+      includes: ["Whey 100% Concentrado 907g", "Creatina Hardcore 300g"],
+      parts: ["whey", "cre"]
     }
   });
+  var AVAILABILITY = {};
+  function applyLiveCatalog(rows) {
+    if (!Array.isArray(rows)) return;
+    for (const row of rows) {
+      const r = (
+        /** @type {Record<string, unknown>} */
+        row != null ? row : {}
+      );
+      const item = typeof r.id === "string" && Object.prototype.hasOwnProperty.call(CATALOG2, r.id) ? CATALOG2[r.id] : void 0;
+      if (!item) continue;
+      if (Number.isInteger(r.price) && /** @type {number} */
+      r.price > 0 && /** @type {number} */
+      r.price < 1e7) item.price = /** @type {number} */
+      r.price;
+      if (typeof r.name === "string" && r.name.trim()) item.name = r.name.trim().slice(0, 120);
+      AVAILABILITY[item.id] = { available: r.available !== false, visible: r.visible !== false };
+    }
+  }
+  var isAvailable = (id) => {
+    var _a, _b;
+    return ((_a = AVAILABILITY[id]) == null ? void 0 : _a.available) !== false && ((_b = AVAILABILITY[id]) == null ? void 0 : _b.visible) !== false;
+  };
   var MAX_QUANTITY = 20;
   var MAX_CART_LINES = 15;
   var SHIPPING_ZONES = Object.freeze([
@@ -259,7 +283,7 @@
     return clean;
   }
   function addToCart(id, qty = 1) {
-    if (!Object.prototype.hasOwnProperty.call(CATALOG2, id)) return readCart();
+    if (!Object.prototype.hasOwnProperty.call(CATALOG2, id) || !isAvailable(id)) return readCart();
     const lines = readCart();
     const existing = lines.find((line) => line.id === id);
     const next = existing ? lines.map((line) => line.id === id ? { id, qty: Math.min(MAX_QUANTITY, line.qty + qty) } : line) : [...lines, { id, qty }];
@@ -720,6 +744,113 @@
     if (current) decide(current.analytics);
   }
 
+  // src/shared/live.ts
+  var CATALOG_EVENT = "ff:catalog";
+  var CACHE_KEY = "ff-catalog-v1";
+  var CACHE_MS = 6e4;
+  var pending2 = null;
+  function apply2(items) {
+    applyLiveCatalog(items);
+    window.dispatchEvent(new CustomEvent(CATALOG_EVENT));
+  }
+  function loadLiveCatalog() {
+    if (pending2) return pending2;
+    pending2 = (async () => {
+      var _a;
+      try {
+        const cached = JSON.parse((_a = sessionStorage.getItem(CACHE_KEY)) != null ? _a : "null");
+        if (cached && Date.now() - cached.at < CACHE_MS) return apply2(cached.items);
+      } catch {
+      }
+      try {
+        const controller = new AbortController();
+        const timer = window.setTimeout(() => controller.abort(), 5e3);
+        const r = await fetch("/api/catalog", { signal: controller.signal });
+        window.clearTimeout(timer);
+        if (!r.ok) return;
+        const data = await r.json();
+        try {
+          sessionStorage.setItem(CACHE_KEY, JSON.stringify({ at: Date.now(), items: data.items }));
+        } catch {
+        }
+        apply2(data.items);
+      } catch {
+      }
+    })();
+    return pending2;
+  }
+
+  // src/shared/money.ts
+  function cents(value) {
+    if (!Number.isSafeInteger(value) || value < 0) {
+      throw new RangeError(`Valor em centavos inválido: ${value}`);
+    }
+    return value;
+  }
+  var brlFormatter = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
+  function formatBRL(value) {
+    return brlFormatter.format(value / 100);
+  }
+
+  // src/site/live-prices.ts
+  var brl = (value) => formatBRL(cents(value));
+  function fullPrice(kitId) {
+    var _a;
+    const parts = (_a = CATALOG2[kitId]) == null ? void 0 : _a.parts;
+    if (!parts) return null;
+    const prices = parts.map((id) => {
+      var _a2;
+      return (_a2 = CATALOG2[id]) == null ? void 0 : _a2.price;
+    });
+    return prices.every((p) => typeof p === "number") ? prices.reduce((a, b) => a + b, 0) : null;
+  }
+  function update() {
+    document.querySelectorAll("[data-price]").forEach((el) => {
+      var _a, _b;
+      const item = CATALOG2[(_a = el.dataset.price) != null ? _a : ""];
+      if (item) el.textContent = `${(_b = el.dataset.pricePrefix) != null ? _b : ""}${brl(item.price)}`;
+    });
+    document.querySelectorAll("[data-price-old]").forEach((el) => {
+      var _a, _b;
+      const full = fullPrice((_a = el.dataset.priceOld) != null ? _a : "");
+      if (full) el.textContent = `${(_b = el.dataset.pricePrefix) != null ? _b : "De "}${brl(full)}`;
+    });
+    document.querySelectorAll("[data-product]").forEach((el) => {
+      var _a, _b;
+      el.hidden = ((_b = AVAILABILITY[(_a = el.dataset.product) != null ? _a : ""]) == null ? void 0 : _b.visible) === false;
+    });
+    document.querySelectorAll("[data-add-to-cart], [data-buy]").forEach((el) => {
+      var _a, _b, _c, _d, _e;
+      const id = (_b = (_a = el.dataset.addToCart) != null ? _a : el.dataset.buy) != null ? _b : "";
+      const soldOut = ((_c = AVAILABILITY[id]) == null ? void 0 : _c.available) === false;
+      if (soldOut && !el.dataset.soldOut) {
+        el.dataset.soldOut = "1";
+        el.dataset.label = (_d = el.textContent) != null ? _d : "";
+        el.textContent = "Esgotado";
+        el.setAttribute("aria-disabled", "true");
+        if (el instanceof HTMLButtonElement) el.disabled = true;
+        el.classList.add("is-sold-out");
+      } else if (!soldOut && el.dataset.soldOut) {
+        el.textContent = (_e = el.dataset.label) != null ? _e : el.textContent;
+        delete el.dataset.soldOut;
+        el.removeAttribute("aria-disabled");
+        if (el instanceof HTMLButtonElement) el.disabled = false;
+        el.classList.remove("is-sold-out");
+      }
+    });
+  }
+  function initLivePrices() {
+    window.addEventListener("ff:catalog", update);
+    void loadLiveCatalog();
+    document.addEventListener("click", (event) => {
+      const target = event.target instanceof Element ? event.target.closest("[data-sold-out]") : null;
+      if (target) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+    }, true);
+  }
+
   // src/site/reveal.ts
   var REVEAL_SELECTOR = ".rv,.rvs,.rvx";
   var PENDING_SELECTOR = ".rv:not(.on),.rvs:not(.on),.rvx:not(.on)";
@@ -798,4 +929,5 @@
   initFlipCards();
   initConsent();
   initPixel();
+  initLivePrices();
 })();

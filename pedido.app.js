@@ -15,7 +15,8 @@
       name: "Kit Alta Performance",
       price: 26082,
       image: "assets/whey-bag.jpg",
-      includes: ["Pré-treino Évora XT 300g", "Creatina Hardcore 300g", "Whey 100% Concentrado 907g"]
+      includes: ["Pré-treino Évora XT 300g", "Creatina Hardcore 300g", "Whey 100% Concentrado 907g"],
+      parts: ["pre", "cre", "whey"]
     },
     "kit-iniciante": {
       id: "kit-iniciante",
@@ -24,7 +25,8 @@
       name: "Kit Iniciante",
       price: 17091,
       image: "assets/hero-creatina.jpg",
-      includes: ["Whey 100% Concentrado 907g", "Creatina Hardcore 300g"]
+      includes: ["Whey 100% Concentrado 907g", "Creatina Hardcore 300g"],
+      parts: ["whey", "cre"]
     }
   });
   var MAX_QUANTITY = 20;

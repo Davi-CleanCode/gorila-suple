@@ -14,7 +14,9 @@
  * O navegador nunca define preço, frete ou total: só envia ids e quantidades.
  */
 import { randomUUID } from 'node:crypto';
-import { CATALOG, sanitizeLines, subtotalOf, normalizeCep } from './_catalog.mjs';
+import { CATALOG, isAvailable, sanitizeLines, subtotalOf, normalizeCep } from './_catalog.mjs';
+import { rateLimited } from './_guard.mjs';
+import { loadLiveCatalog } from './_live-catalog.mjs';
 import { quoteShipping } from './_shipping.mjs';
 
 const MP_PREFERENCES_URL = 'https://api.mercadopago.com/checkout/preferences';
@@ -114,9 +116,10 @@ export default async function handler(req, res) {
   }
 
   const siteUrl = (process.env.SITE_URL ?? '').replace(/\/+$/, '');
-  // Só aceita pedidos vindos do próprio site
+  // Só aceita pedidos vindos do próprio site (o navegador sempre manda Origin num POST)
   const origin = String(req.headers.origin ?? '');
-  if (siteUrl && origin && origin !== siteUrl) return send(res, 403, { error: 'forbidden_origin' });
+  if (siteUrl && origin !== siteUrl) return send(res, 403, { error: 'forbidden_origin' });
+  if (rateLimited(req, 'checkout', 8)) return send(res, 429, { error: 'too_many_requests' });
 
   const token = process.env.MP_ACCESS_TOKEN;
   if (!token || !siteUrl) return send(res, 503, { error: 'checkout_not_configured' });
@@ -129,8 +132,11 @@ export default async function handler(req, res) {
     return send(res, /** @type {{ status?: number }} */ (error).status ?? 400, { error: 'invalid_request' });
   }
 
+  await loadLiveCatalog(); // preços e disponibilidade do painel
   const lines = sanitizeLines(body.items);
   if (lines.length === 0) return send(res, 400, { error: 'empty_cart' });
+  const unavailable = lines.filter((l) => !isAvailable(l.id)).map((l) => l.id);
+  if (unavailable.length) return send(res, 409, { error: 'unavailable', items: unavailable });
 
   const customer = parseCustomer(body.customer);
   if (customer.errors.length) return send(res, 422, { error: 'invalid_customer', fields: customer.errors });

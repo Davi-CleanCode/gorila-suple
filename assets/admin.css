@@ -173,3 +173,4 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--wine2);b
 }
 .ad-kpi strong{white-space:nowrap}
 @media (max-width:640px){.ad-kpis{grid-template-columns:1fr 1fr}.ad-kpi strong{font-size:24px}.ad-kpi{padding:12px}}
+.ad-checkline{display:flex;gap:10px;align-items:flex-start;font-size:14px;font-weight:600;cursor:pointer}.ad-check{width:20px;height:20px;min-height:0;margin:1px 0 0;accent-color:var(--red);flex:none}

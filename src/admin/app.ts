@@ -6,7 +6,7 @@ import { ApiError, auth, db, syncMercadoPago } from './api';
 import { addDays, dateBR, dateTimeBR, field, h, money, moneyInput, openDialog, parseMoney, select, toast, today, val, type Child } from './ui';
 
 // ---------- Tipos ----------
-interface Product { id: string; name: string; brand: string; kind: 'product' | 'kit'; price: number; cost: number; stock: number; min_stock: number; active: boolean }
+interface Product { id: string; name: string; brand: string; kind: 'product' | 'kit'; price: number; cost: number; stock: number; min_stock: number; active: boolean; site_status: 'venda' | 'esgotado' | 'oculto'; auto_sold_out: boolean }
 interface KitComponent { kit_id: string; product_id: string; qty: number }
 interface Packaging { id: number; name: string; unit: string; stock: number; min_stock: number; unit_cost: number; active: boolean }
 interface OrderItem { id: number; order_id: string; product_id: string | null; name: string; qty: number; unit_price: number }
@@ -535,6 +535,14 @@ function manualOrderDialog(): void {
 }
 
 // ---------- Estoque ----------
+function siteLabel(p: Product): HTMLElement {
+  if (p.site_status === 'oculto') return h('span', { class: 'ad-muted' }, 'Escondido');
+  if (p.site_status === 'esgotado') return h('span', { class: 'ad-neg' }, 'Esgotado');
+  if (p.kind === 'product' && p.auto_sold_out && p.stock <= 0) return h('span', { class: 'ad-neg' }, 'Esgotado (estoque)');
+  if (p.kind === 'kit' && kitAvailable(p.id) <= 0 && state.kits.some((c) => c.kit_id === p.id && state.products.find((x) => x.id === c.product_id)?.auto_sold_out)) return h('span', { class: 'ad-warn' }, 'Pode esgotar');
+  return h('span', { class: 'ad-pos' }, 'À venda');
+}
+
 async function viewStock(): Promise<Node> {
   const moves = await db.select<StockMove>('stock_moves', 'order=created_at.desc&limit=40');
   const products = state.products.filter((p) => p.kind === 'product');
@@ -552,7 +560,7 @@ async function viewStock(): Promise<Node> {
       h(
         'table',
         { class: 'ad-table' },
-        h('thead', {}, h('tr', {}, h('th', {}, 'Produto'), h('th', { class: 'num' }, 'Estoque'), h('th', { class: 'num' }, 'Mínimo'), h('th', { class: 'num' }, 'Custo médio'), h('th', { class: 'num' }, 'Preço'), h('th', { class: 'num' }, 'Margem'), h('th', {}, ''))),
+        h('thead', {}, h('tr', {}, h('th', {}, 'Produto'), h('th', { class: 'num' }, 'Estoque'), h('th', { class: 'num' }, 'Mínimo'), h('th', { class: 'num' }, 'Custo médio'), h('th', { class: 'num' }, 'Preço'), h('th', { class: 'num' }, 'Margem'), h('th', {}, 'No site'), h('th', {}, ''))),
         h(
           'tbody',
           {},
@@ -567,10 +575,11 @@ async function viewStock(): Promise<Node> {
               h('td', { class: 'num' }, p.cost ? money(p.cost) : '—'),
               h('td', { class: 'num' }, money(p.price)),
               h('td', { class: 'num' }, margin === null ? '—' : `${margin}%`),
+              h('td', {}, siteLabel(p)),
               h('td', {}, h('button', { type: 'button', class: 'ad-link', onclick: () => productDialog(p) }, 'Editar')),
             );
           }),
-          ...kits.map((k) => h('tr', { class: 'ad-kit' }, h('td', {}, h('strong', {}, k.name), h('small', { class: 'ad-muted ad-block' }, state.kits.filter((c) => c.kit_id === k.id).map((c) => `${c.qty}x ${productName(c.product_id)}`).join(' + '))), h('td', { class: 'num' }, `${kitAvailable(k.id)} montáveis`), h('td', {}, ''), h('td', {}, ''), h('td', { class: 'num' }, money(k.price)), h('td', {}, ''), h('td', {}, h('button', { type: 'button', class: 'ad-link', onclick: () => productDialog(k) }, 'Editar')))),
+          ...kits.map((k) => h('tr', { class: 'ad-kit' }, h('td', {}, h('strong', {}, k.name), h('small', { class: 'ad-muted ad-block' }, state.kits.filter((c) => c.kit_id === k.id).map((c) => `${c.qty}x ${productName(c.product_id)}`).join(' + '))), h('td', { class: 'num' }, `${kitAvailable(k.id)} montáveis`), h('td', {}, ''), h('td', {}, ''), h('td', { class: 'num' }, money(k.price)), h('td', {}, ''), h('td', {}, siteLabel(k)), h('td', {}, h('button', { type: 'button', class: 'ad-link', onclick: () => productDialog(k) }, 'Editar')))),
         ),
       ),
     ),
@@ -657,25 +666,34 @@ function stockAdjustDialog(): void {
 }
 
 function productDialog(p: Product): void {
+  const status = select('site_status', [['venda', 'À venda'], ['esgotado', 'Esgotado'], ['oculto', 'Escondido do site']], p.site_status);
+  const auto = h('input', { type: 'checkbox', name: 'auto', checked: p.auto_sold_out, class: 'ad-check' });
   openDialog(
     p.name,
     [
-      field('Nome', h('input', { name: 'name', value: p.name, required: true })),
-      h('div', { class: 'ad-grid2' }, field('Preço de venda (R$)', h('input', { name: 'price', inputmode: 'decimal', value: moneyInput(p.price) }), 'Muda só no painel. O preço do site fica no código da loja.'), p.kind === 'product' ? field('Estoque mínimo', h('input', { type: 'number', name: 'min', min: '0', value: String(p.min_stock) })) : h('span')),
-      p.kind === 'product' ? field('Custo médio (R$)', h('input', { name: 'cost', inputmode: 'decimal', value: moneyInput(p.cost) }), 'Calculado nas entradas. Corrija só se precisar.') : h('span'),
+      field('Nome no site', h('input', { name: 'name', value: p.name, required: true, maxlength: '120' })),
+      h('div', { class: 'ad-grid2' }, field('Preço de venda (R$)', h('input', { name: 'price', inputmode: 'decimal', value: moneyInput(p.price) })), field('No site', status)),
+      p.kind === 'product'
+        ? h('label', { class: 'ad-checkline' }, auto, h('span', {}, 'Mostrar "Esgotado" sozinho quando o estoque chegar a zero'))
+        : h('p', { class: 'ad-muted ad-small' }, 'O kit esgota sozinho quando um dos produtos dele esgota.'),
+      p.kind === 'product' ? h('div', { class: 'ad-grid2' }, field('Estoque mínimo', h('input', { type: 'number', name: 'min', min: '0', value: String(p.min_stock) })), field('Custo médio (R$)', h('input', { name: 'cost', inputmode: 'decimal', value: moneyInput(p.cost) }), 'Calculado nas entradas.')) : h('span'),
+      h('p', { class: 'ad-muted ad-small' }, 'Nome, preço e situação mudam no site em até 1 minuto. Pedidos já pagos não mudam.'),
     ],
     'Salvar',
     async (form) => {
       const price = parseMoney(val(form, 'price'));
-      if (Number.isNaN(price)) throw new Error('Preço inválido.');
-      const patch: Record<string, unknown> = { name: val(form, 'name'), price };
+      if (Number.isNaN(price) || price <= 0) throw new Error('Preço inválido.');
+      const name = val(form, 'name');
+      if (!name) throw new Error('Dê um nome ao produto.');
+      const patch: Record<string, unknown> = { name, price, site_status: status.value };
       if (p.kind === 'product') {
+        patch.auto_sold_out = auto.checked;
         patch.min_stock = Math.max(0, parseInt(val(form, 'min'), 10) || 0);
         const cost = parseMoney(val(form, 'cost'));
         if (!Number.isNaN(cost)) patch.cost = cost;
       }
       await db.update('products', `id=eq.${encodeURIComponent(p.id)}`, patch);
-      toast('Produto salvo.');
+      toast('Produto salvo. O site atualiza em até 1 minuto.');
       await loadBase();
       await render();
       return true;

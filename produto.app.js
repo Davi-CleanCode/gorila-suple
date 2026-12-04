@@ -19,31 +19,6 @@
     return instance;
   }
 
-  // src/shared/money.ts
-  function cents(value) {
-    if (!Number.isSafeInteger(value) || value < 0) {
-      throw new RangeError(`Valor em centavos inválido: ${value}`);
-    }
-    return value;
-  }
-  function multiply(price, quantity) {
-    return cents(price * quantity);
-  }
-  function sum(values) {
-    return cents(values.reduce((total, value) => total + value, 0));
-  }
-  var brlFormatter = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
-  function formatBRL(value) {
-    return brlFormatter.format(value / 100);
-  }
-
-  // src/shared/catalog.ts
-  var PRODUCTS = {
-    creatina: { id: "cre", brand: "Integralmédica", name: "Creatina Hardcore 300g", price: cents(6e3) },
-    whey: { id: "whey", brand: "Synthesize", name: "Whey 100% Concentrado 907g", price: cents(12990) },
-    preTreino: { id: "pre", brand: "Darkness", name: "Pré-treino Évora XT 300g", price: cents(9990) }
-  };
-
   // api/_catalog.mjs
   var CATALOG = Object.freeze({
     cre: { id: "cre", kind: "product", brand: "Integralmédica", name: "Creatina Hardcore 300g", price: 6e3, image: "assets/produtos/creatina-hardcore-300g.webp" },
@@ -58,7 +33,8 @@
       name: "Kit Alta Performance",
       price: 26082,
       image: "assets/whey-bag.jpg",
-      includes: ["Pré-treino Évora XT 300g", "Creatina Hardcore 300g", "Whey 100% Concentrado 907g"]
+      includes: ["Pré-treino Évora XT 300g", "Creatina Hardcore 300g", "Whey 100% Concentrado 907g"],
+      parts: ["pre", "cre", "whey"]
     },
     "kit-iniciante": {
       id: "kit-iniciante",
@@ -67,9 +43,32 @@
       name: "Kit Iniciante",
       price: 17091,
       image: "assets/hero-creatina.jpg",
-      includes: ["Whey 100% Concentrado 907g", "Creatina Hardcore 300g"]
+      includes: ["Whey 100% Concentrado 907g", "Creatina Hardcore 300g"],
+      parts: ["whey", "cre"]
     }
   });
+  var AVAILABILITY = {};
+  function applyLiveCatalog(rows) {
+    if (!Array.isArray(rows)) return;
+    for (const row of rows) {
+      const r = (
+        /** @type {Record<string, unknown>} */
+        row != null ? row : {}
+      );
+      const item = typeof r.id === "string" && Object.prototype.hasOwnProperty.call(CATALOG, r.id) ? CATALOG[r.id] : void 0;
+      if (!item) continue;
+      if (Number.isInteger(r.price) && /** @type {number} */
+      r.price > 0 && /** @type {number} */
+      r.price < 1e7) item.price = /** @type {number} */
+      r.price;
+      if (typeof r.name === "string" && r.name.trim()) item.name = r.name.trim().slice(0, 120);
+      AVAILABILITY[item.id] = { available: r.available !== false, visible: r.visible !== false };
+    }
+  }
+  var isAvailable = (id) => {
+    var _a, _b;
+    return ((_a = AVAILABILITY[id]) == null ? void 0 : _a.available) !== false && ((_b = AVAILABILITY[id]) == null ? void 0 : _b.visible) !== false;
+  };
   var MAX_QUANTITY = 20;
   var MAX_CART_LINES = 15;
   var SHIPPING_ZONES = Object.freeze([
@@ -109,6 +108,67 @@
     return [...merged].map(([id, qty]) => ({ id, qty }));
   }
 
+  // src/shared/money.ts
+  function cents(value) {
+    if (!Number.isSafeInteger(value) || value < 0) {
+      throw new RangeError(`Valor em centavos inválido: ${value}`);
+    }
+    return value;
+  }
+  function multiply(price, quantity) {
+    return cents(price * quantity);
+  }
+  function sum(values) {
+    return cents(values.reduce((total, value) => total + value, 0));
+  }
+  var brlFormatter = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
+  function formatBRL(value) {
+    return brlFormatter.format(value / 100);
+  }
+
+  // src/shared/catalog.ts
+  var PRODUCTS = {
+    creatina: { id: "cre", brand: "Integralmédica", name: "Creatina Hardcore 300g", price: cents(6e3) },
+    whey: { id: "whey", brand: "Synthesize", name: "Whey 100% Concentrado 907g", price: cents(12990) },
+    preTreino: { id: "pre", brand: "Darkness", name: "Pré-treino Évora XT 300g", price: cents(9990) }
+  };
+
+  // src/shared/live.ts
+  var CATALOG_EVENT = "ff:catalog";
+  var CACHE_KEY = "ff-catalog-v1";
+  var CACHE_MS = 6e4;
+  var pending = null;
+  function apply(items) {
+    applyLiveCatalog(items);
+    window.dispatchEvent(new CustomEvent(CATALOG_EVENT));
+  }
+  function loadLiveCatalog() {
+    if (pending) return pending;
+    pending = (async () => {
+      var _a;
+      try {
+        const cached = JSON.parse((_a = sessionStorage.getItem(CACHE_KEY)) != null ? _a : "null");
+        if (cached && Date.now() - cached.at < CACHE_MS) return apply(cached.items);
+      } catch {
+      }
+      try {
+        const controller = new AbortController();
+        const timer = window.setTimeout(() => controller.abort(), 5e3);
+        const r = await fetch("/api/catalog", { signal: controller.signal });
+        window.clearTimeout(timer);
+        if (!r.ok) return;
+        const data = await r.json();
+        try {
+          sessionStorage.setItem(CACHE_KEY, JSON.stringify({ at: Date.now(), items: data.items }));
+        } catch {
+        }
+        apply(data.items);
+      } catch {
+      }
+    })();
+    return pending;
+  }
+
   // src/shared/track.ts
   var TRACK_EVENT = "ff:track";
   function track(detail) {
@@ -136,7 +196,7 @@
     return clean;
   }
   function addToCart(id, qty = 1) {
-    if (!Object.prototype.hasOwnProperty.call(CATALOG, id)) return readCart();
+    if (!Object.prototype.hasOwnProperty.call(CATALOG, id) || !isAvailable(id)) return readCart();
     const lines = readCart();
     const existing = lines.find((line) => line.id === id);
     const next = existing ? lines.map((line) => line.id === id ? { id, qty: Math.min(MAX_QUANTITY, line.qty + qty) } : line) : [...lines, { id, qty }];
@@ -170,6 +230,10 @@
 
   // src/pages/produto.app.ts
   var MAIN_PRODUCT = PRODUCTS.creatina;
+  var priceOf = (product) => {
+    var _a, _b;
+    return cents((_b = (_a = CATALOG[product.id]) == null ? void 0 : _a.price) != null ? _b : product.price);
+  };
   var CHECK_MARK = "✓";
   var THUMBNAIL_COUNT = 4;
   var TRUST_BADGES = ["Original com nota fiscal", "Lote e validade conferidos", "Entrega rápida em SP"];
@@ -231,11 +295,12 @@
     renderVals() {
       var _a;
       const { quantity, thumbIndex, tabIndex } = this.state;
-      const pairedPrices = PAIRINGS.filter(({ product }) => this.isPaired(product.id)).map(({ product }) => product.price);
-      const comboTotal = sum([MAIN_PRODUCT.price, ...pairedPrices]);
+      const pairedPrices = PAIRINGS.filter(({ product }) => this.isPaired(product.id)).map(({ product }) => priceOf(product));
+      const comboTotal = sum([priceOf(MAIN_PRODUCT), ...pairedPrices]);
       return {
         qty: quantity,
-        lineTotal: formatBRL(multiply(MAIN_PRODUCT.price, quantity)),
+        unitPrice: formatBRL(priceOf(MAIN_PRODUCT)),
+        lineTotal: formatBRL(multiply(priceOf(MAIN_PRODUCT), quantity)),
         inc: () => this.changeQuantity(1),
         dec: () => this.changeQuantity(-1),
         thumbs: Array.from({ length: THUMBNAIL_COUNT }, (_unused, index) => ({
@@ -246,19 +311,20 @@
         })),
         trust: TRUST_BADGES,
         pairs: [
-          pairingCard(MAIN_PRODUCT.name, "Este produto", formatBRL(MAIN_PRODUCT.price), true, () => void 0),
+          pairingCard(MAIN_PRODUCT.name, "Este produto", formatBRL(priceOf(MAIN_PRODUCT)), true, () => void 0),
           ...PAIRINGS.map(
             ({ product, reason }) => pairingCard(
               product.name,
-              reason,
-              formatBRL(product.price),
-              this.isPaired(product.id),
+              isAvailable(product.id) ? reason : "Esgotado",
+              formatBRL(priceOf(product)),
+              this.isPaired(product.id) && isAvailable(product.id),
               () => this.togglePairing(product.id)
             )
           )
         ],
         comboTotal: formatBRL(comboTotal),
         add: () => {
+          if (!isAvailable(MAIN_PRODUCT.id)) return;
           addToCart(MAIN_PRODUCT.id, quantity);
         },
         addCombo: () => {
@@ -273,5 +339,7 @@
       };
     }
   };
-  mountPage(ProductPage);
+  var page = mountPage(ProductPage);
+  window.addEventListener(CATALOG_EVENT, () => page.setState({}));
+  void loadLiveCatalog();
 })();

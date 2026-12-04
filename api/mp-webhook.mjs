@@ -5,7 +5,29 @@
  * Não confia no corpo da notificação: busca o pagamento na API do Mercado Pago com o token da loja.
  * Pagamento aprovado + cliente autorizou cookies de anúncio → envia Purchase para a API de Conversões da Meta.
  */
+import { createHmac, timingSafeEqual } from 'node:crypto';
+import { rateLimited } from './_guard.mjs';
 import { sendPurchase } from './_meta.mjs';
+
+/**
+ * Confere a assinatura do Mercado Pago (cabeçalho x-signature) quando MP_WEBHOOK_SECRET está configurado.
+ * Sem o segredo, a rota segue segura porque nunca confia no corpo: busca o pagamento na API do Mercado Pago.
+ * @param {import('node:http').IncomingMessage} req
+ * @param {string} dataId
+ */
+function validSignature(req, dataId) {
+  const secret = process.env.MP_WEBHOOK_SECRET;
+  if (!secret) return true;
+  const header = String(req.headers['x-signature'] ?? '');
+  const parts = Object.fromEntries(header.split(',').map((p) => p.trim().split('=').map((v) => v.trim())));
+  const ts = parts.ts ?? '';
+  const v1 = parts.v1 ?? '';
+  if (!ts || !/^[a-f0-9]{64}$/.test(v1)) return false;
+  const requestId = String(req.headers['x-request-id'] ?? '');
+  const manifest = `id:${dataId.toLowerCase()};${requestId ? `request-id:${requestId};` : ''}ts:${ts};`;
+  const expected = createHmac('sha256', secret).update(manifest).digest('hex');
+  return timingSafeEqual(Buffer.from(expected), Buffer.from(v1));
+}
 
 /** @param {import('node:http').ServerResponse} res @param {number} status @param {unknown} body */
 function send(res, status, body) {
@@ -41,6 +63,7 @@ const str = (v) => (typeof v === 'string' ? v : '');
  */
 export default async function handler(req, res) {
   if (req.method !== 'POST') return send(res, 405, { error: 'method_not_allowed' });
+  if (rateLimited(req, 'mp-webhook', 120)) return send(res, 429, { error: 'too_many_requests' });
   const token = process.env.MP_ACCESS_TOKEN;
   if (!token) return send(res, 200, { ok: true, skipped: 'not_configured' });
 
@@ -49,6 +72,7 @@ export default async function handler(req, res) {
   const type = str(body.type) || url.searchParams.get('type') || url.searchParams.get('topic') || '';
   const id = String(body?.data?.id ?? url.searchParams.get('data.id') ?? url.searchParams.get('id') ?? '');
   if (type !== 'payment' || !/^\d{1,20}$/.test(id)) return send(res, 200, { ok: true, skipped: 'not_payment' });
+  if (!validSignature(req, url.searchParams.get('data.id') ?? id)) return send(res, 401, { error: 'invalid_signature' });
 
   let payment;
   try {

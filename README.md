@@ -86,3 +86,17 @@ Pedidos, nota fiscal, estoque, embalagens, caixa e contas a pagar/receber. Dados
   dos últimos 60 dias e grava pela função `sync_payment`: cria o pedido, baixa o estoque (kits baixam os componentes)
   e lança a conta a receber com a data de liberação do Mercado Pago.
 - Regras de negócio ficam no banco (funções `set_order_status`, `create_manual_order`, `settle_bill`, gatilhos de estoque).
+
+### Painel → site
+- Nome, preço e situação (à venda, esgotado, escondido) mudam no painel e chegam ao site em até 1 minuto,
+  por `/api/catalog` (função pública `public_catalog` do banco, só campos públicos, cache de 30 s na borda).
+- O checkout também lê o painel: cobra o preço atual e recusa item esgotado (409).
+- "Esgotar sozinho quando zerar" é opcional por produto; kits esgotam quando um componente esgota.
+
+### Segurança das rotas
+- Fontes (`src`, `scripts`, `package.json`, README) ficam fora do deploy (`.vercelignore`); `api/_*.mjs` não viram rota.
+- `/api/checkout` e `/api/admin-sync` só aceitam pedidos do próprio site (Origin) e têm limite por IP.
+- `/api/admin-sync` exige login de admin; o banco confere de novo (RLS e funções com `require_admin`).
+- Cadastro no Supabase só é aceito para e-mails da tabela `admins` (gatilho em `auth.users`).
+- `/api/mp-webhook` nunca confia no corpo (busca o pagamento no Mercado Pago) e confere a assinatura
+  `x-signature` se `MP_WEBHOOK_SECRET` estiver configurado.

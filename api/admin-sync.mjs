@@ -8,6 +8,7 @@
  */
 import { CATALOG } from './_catalog.mjs';
 import { SUPABASE_KEY, SUPABASE_URL } from './_supabase.mjs';
+import { rateLimited, sameOrigin } from './_guard.mjs';
 
 const DAYS = 60;
 const PAGE = 100;
@@ -85,6 +86,8 @@ export function toSyncPayload(pay) {
  */
 export default async function handler(req, res) {
   if (req.method !== 'POST') return send(res, 405, { error: 'method_not_allowed' });
+  if (!sameOrigin(req)) return send(res, 403, { error: 'forbidden_origin' });
+  if (rateLimited(req, 'admin-sync', 6)) return send(res, 429, { error: 'too_many_requests' });
   const auth = String(req.headers.authorization ?? '');
   const jwt = auth.startsWith('Bearer ') ? auth.slice(7) : '';
   if (!/^[\w-]+\.[\w-]+\.[\w-]+$/.test(jwt)) return send(res, 401, { error: 'login_required' });

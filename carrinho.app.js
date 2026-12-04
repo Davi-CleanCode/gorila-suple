@@ -15,7 +15,8 @@
       name: "Kit Alta Performance",
       price: 26082,
       image: "assets/whey-bag.jpg",
-      includes: ["Pré-treino Évora XT 300g", "Creatina Hardcore 300g", "Whey 100% Concentrado 907g"]
+      includes: ["Pré-treino Évora XT 300g", "Creatina Hardcore 300g", "Whey 100% Concentrado 907g"],
+      parts: ["pre", "cre", "whey"]
     },
     "kit-iniciante": {
       id: "kit-iniciante",
@@ -24,9 +25,32 @@
       name: "Kit Iniciante",
       price: 17091,
       image: "assets/hero-creatina.jpg",
-      includes: ["Whey 100% Concentrado 907g", "Creatina Hardcore 300g"]
+      includes: ["Whey 100% Concentrado 907g", "Creatina Hardcore 300g"],
+      parts: ["whey", "cre"]
     }
   });
+  var AVAILABILITY = {};
+  function applyLiveCatalog(rows) {
+    if (!Array.isArray(rows)) return;
+    for (const row of rows) {
+      const r = (
+        /** @type {Record<string, unknown>} */
+        row != null ? row : {}
+      );
+      const item = typeof r.id === "string" && Object.prototype.hasOwnProperty.call(CATALOG, r.id) ? CATALOG[r.id] : void 0;
+      if (!item) continue;
+      if (Number.isInteger(r.price) && /** @type {number} */
+      r.price > 0 && /** @type {number} */
+      r.price < 1e7) item.price = /** @type {number} */
+      r.price;
+      if (typeof r.name === "string" && r.name.trim()) item.name = r.name.trim().slice(0, 120);
+      AVAILABILITY[item.id] = { available: r.available !== false, visible: r.visible !== false };
+    }
+  }
+  var isAvailable = (id) => {
+    var _a, _b;
+    return ((_a = AVAILABILITY[id]) == null ? void 0 : _a.available) !== false && ((_b = AVAILABILITY[id]) == null ? void 0 : _b.visible) !== false;
+  };
   var MAX_QUANTITY = 20;
   var MAX_CART_LINES = 15;
   var FREE_SHIPPING_FROM = 2e4;
@@ -83,6 +107,42 @@
     return lines.reduce((total, line) => total + CATALOG[line.id].price * line.qty, 0);
   }
 
+  // src/shared/live.ts
+  var CATALOG_EVENT = "ff:catalog";
+  var CACHE_KEY = "ff-catalog-v1";
+  var CACHE_MS = 6e4;
+  var pending = null;
+  function apply(items) {
+    applyLiveCatalog(items);
+    window.dispatchEvent(new CustomEvent(CATALOG_EVENT));
+  }
+  function loadLiveCatalog() {
+    if (pending) return pending;
+    pending = (async () => {
+      var _a;
+      try {
+        const cached = JSON.parse((_a = sessionStorage.getItem(CACHE_KEY)) != null ? _a : "null");
+        if (cached && Date.now() - cached.at < CACHE_MS) return apply(cached.items);
+      } catch {
+      }
+      try {
+        const controller = new AbortController();
+        const timer = window.setTimeout(() => controller.abort(), 5e3);
+        const r = await fetch("/api/catalog", { signal: controller.signal });
+        window.clearTimeout(timer);
+        if (!r.ok) return;
+        const data = await r.json();
+        try {
+          sessionStorage.setItem(CACHE_KEY, JSON.stringify({ at: Date.now(), items: data.items }));
+        } catch {
+        }
+        apply(data.items);
+      } catch {
+      }
+    })();
+    return pending;
+  }
+
   // src/shared/track.ts
   var TRACK_EVENT = "ff:track";
   function track(detail) {
@@ -126,7 +186,7 @@
     return clean;
   }
   function addToCart(id, qty = 1) {
-    if (!Object.prototype.hasOwnProperty.call(CATALOG, id)) return readCart();
+    if (!Object.prototype.hasOwnProperty.call(CATALOG, id) || !isAvailable(id)) return readCart();
     const lines = readCart();
     const existing = lines.find((line) => line.id === id);
     const next = existing ? lines.map((line) => line.id === id ? { id, qty: Math.min(MAX_QUANTITY, line.qty + qty) } : line) : [...lines, { id, qty }];
@@ -218,6 +278,8 @@
     checkout_not_configured: "O pagamento online está sendo configurado. Fale com o atendimento para finalizar o pedido.",
     outside_delivery_area: "Por enquanto entregamos só na cidade de São Paulo e no Alto Tietê. Confira o CEP.",
     empty_cart: "Seu carrinho está vazio.",
+    unavailable: "Um item do carrinho acabou de esgotar. Atualize a página e remova o item para continuar.",
+    too_many_requests: "Muitas tentativas seguidas. Espere um minuto e tente de novo.",
     payment_provider_unreachable: "Não conseguimos falar com o Mercado Pago agora. Tente de novo em instantes.",
     payment_provider_error: "O Mercado Pago recusou a criação do pagamento. Tente de novo ou fale com o atendimento."
   };
@@ -231,6 +293,8 @@
       this.fieldErrors = /* @__PURE__ */ new Set();
       this.form = {};
       this.quoteState = { status: "idle" };
+      window.addEventListener(CATALOG_EVENT, () => this.render());
+      void loadLiveCatalog();
       window.addEventListener(CART_EVENT, () => {
         this.lines = readCart();
         this.render();
@@ -324,7 +388,8 @@
           h("span", { class: "co-brand" }, item.brand),
           h("h3", { class: "co-name" }, item.name),
           item.includes && h("span", { class: "co-meta" }, `Inclui: ${item.includes.join(", ")}`),
-          h("span", { class: "co-meta" }, `${brl(item.price)} cada`)
+          h("span", { class: "co-meta" }, `${brl(item.price)} cada`),
+          !isAvailable(line.id) && h("span", { class: "co-error" }, "Esgotado. Remova para finalizar a compra.")
         ),
         h("div", { class: "co-qty", role: "group", "aria-label": "Quantidade" }, dec, h("span", { "aria-live": "polite" }, String(line.qty)), inc),
         h("strong", { class: "co-line-total" }, brl(item.price * line.qty)),
@@ -450,6 +515,14 @@
     }
     validate() {
       var _a, _b, _c, _d, _e, _f;
+      const soldOut = this.lines.filter((l) => !isAvailable(l.id));
+      if (soldOut.length) {
+        this.message = `Esgotado: ${soldOut.map((l) => {
+          var _a2, _b2;
+          return (_b2 = (_a2 = CATALOG[l.id]) == null ? void 0 : _a2.name) != null ? _b2 : l.id;
+        }).join(", ")}. Remova do carrinho para continuar.`;
+        return false;
+      }
       const errors = /* @__PURE__ */ new Set();
       const f = this.form;
       if (((_a = f.name) != null ? _a : "").trim().split(/\s+/).length < 2) errors.add("name");

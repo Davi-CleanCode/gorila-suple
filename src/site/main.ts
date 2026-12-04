@@ -7,6 +7,7 @@ import { initCylinders } from './cylinder';
 import { initFlipCards } from './flip';
 import { initMobileMenu } from './menu';
 import { initPixel } from './pixel';
+import { initLivePrices } from './live-prices';
 import { initScrollReveal, initStaggerReveal } from './reveal';
 
 function markJavaScriptEnabled(): void {
@@ -26,3 +27,4 @@ initCylinders();
 initFlipCards();
 initConsent();
 initPixel();
+initLivePrices();

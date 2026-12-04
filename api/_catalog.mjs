@@ -9,7 +9,7 @@
 
 /**
  * @typedef {{ id: string, kind: 'product' | 'kit', brand: string, name: string, price: number,
- *             image?: string, includes?: readonly string[] }} CatalogItem
+ *             image?: string, includes?: readonly string[], parts?: readonly string[] }} CatalogItem
  */
 
 /** @type {Readonly<Record<string, CatalogItem>>} */
@@ -21,13 +21,39 @@ export const CATALOG = Object.freeze({
   crisp: { id: 'crisp', kind: 'product', brand: 'Integralmédica', name: 'Protein Crisp Bar 45g', price: 990, image: 'assets/produtos/protein-crisp-bar.webp' },
   'kit-alta': {
     id: 'kit-alta', kind: 'kit', brand: 'Kit com 10% OFF', name: 'Kit Alta Performance', price: 26082,
-    image: 'assets/whey-bag.jpg', includes: ['Pré-treino Évora XT 300g', 'Creatina Hardcore 300g', 'Whey 100% Concentrado 907g'],
+    image: 'assets/whey-bag.jpg', includes: ['Pré-treino Évora XT 300g', 'Creatina Hardcore 300g', 'Whey 100% Concentrado 907g'], parts: ['pre', 'cre', 'whey'],
   },
   'kit-iniciante': {
     id: 'kit-iniciante', kind: 'kit', brand: 'Kit com 10% OFF', name: 'Kit Iniciante', price: 17091,
-    image: 'assets/hero-creatina.jpg', includes: ['Whey 100% Concentrado 907g', 'Creatina Hardcore 300g'],
+    image: 'assets/hero-creatina.jpg', includes: ['Whey 100% Concentrado 907g', 'Creatina Hardcore 300g'], parts: ['whey', 'cre'],
   },
 });
+
+/**
+ * Disponibilidade vinda do painel (/admin). Vazio = tudo à venda (ex.: sem conexão com o banco).
+ * @type {Record<string, { available: boolean, visible: boolean }>}
+ */
+export const AVAILABILITY = {};
+
+/**
+ * Aplica preços, nomes e disponibilidade do painel sobre o catálogo do código.
+ * Produtos novos só aparecem no site quando ganham página e foto no código; aqui só atualiza os existentes.
+ * @param {unknown} rows
+ */
+export function applyLiveCatalog(rows) {
+  if (!Array.isArray(rows)) return;
+  for (const row of rows) {
+    const r = /** @type {Record<string, unknown>} */ (row ?? {});
+    const item = typeof r.id === 'string' && Object.prototype.hasOwnProperty.call(CATALOG, r.id) ? CATALOG[r.id] : undefined;
+    if (!item) continue;
+    if (Number.isInteger(r.price) && /** @type {number} */ (r.price) > 0 && /** @type {number} */ (r.price) < 10_000_000) item.price = /** @type {number} */ (r.price);
+    if (typeof r.name === 'string' && r.name.trim()) item.name = r.name.trim().slice(0, 120);
+    AVAILABILITY[item.id] = { available: r.available !== false, visible: r.visible !== false };
+  }
+}
+
+/** @param {string} id */
+export const isAvailable = (id) => AVAILABILITY[id]?.available !== false && AVAILABILITY[id]?.visible !== false;
 
 export const MAX_QUANTITY = 20;
 export const MAX_CART_LINES = 15;

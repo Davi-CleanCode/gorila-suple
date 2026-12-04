@@ -6,6 +6,7 @@
  */
 import { quoteShipping } from './_shipping.mjs';
 import { normalizeCep } from './_catalog.mjs';
+import { rateLimited } from './_guard.mjs';
 
 /**
  * @param {import('node:http').IncomingMessage} req
@@ -18,6 +19,12 @@ export default async function handler(req, res) {
     res.statusCode = 405;
     res.setHeader('Allow', 'GET');
     res.end('{"error":"method_not_allowed"}');
+    return;
+  }
+  if (rateLimited(req, 'frete', 40)) {
+    res.statusCode = 429;
+    res.setHeader('Retry-After', '60');
+    res.end('{"error":"too_many_requests"}');
     return;
   }
   const url = new URL(req.url ?? '/', 'http://localhost');

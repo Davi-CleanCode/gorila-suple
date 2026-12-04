@@ -68,3 +68,4 @@
 .hero-car .hslide>picture{display:block;height:100%}
 .hero-car .hslide>picture>img{height:100%!important}
 @media (max-width:760px){.hero-car .hslide+.hslide{display:none}.hero-car .carousel-nav{display:none}}
+.is-sold-out{opacity:.5;cursor:not-allowed;pointer-events:none;filter:grayscale(1)}

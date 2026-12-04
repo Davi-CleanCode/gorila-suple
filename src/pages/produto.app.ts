@@ -1,8 +1,10 @@
 /** Página de produto (Creatina): galeria, quantidade, "compre junto" e abas de informação. */
 import { mountPage, PageComponent } from '../core/page';
+import { CATALOG } from '../../api/_catalog.mjs';
 import { PRODUCTS, type Product } from '../shared/catalog';
+import { CATALOG_EVENT, isAvailable, loadLiveCatalog } from '../shared/live';
 import { addToCart } from '../shared/cart';
-import { formatBRL, multiply, sum } from '../shared/money';
+import { cents, formatBRL, multiply, sum, type Cents } from '../shared/money';
 import { clampQuantity } from '../shared/quantity';
 import { COLORS, pillColors } from '../shared/theme';
 
@@ -25,6 +27,9 @@ interface State {
 }
 
 const MAIN_PRODUCT = PRODUCTS.creatina;
+
+/** Preço atual (painel /admin) com o do código como reserva. */
+const priceOf = (product: Product): Cents => cents(CATALOG[product.id]?.price ?? product.price);
 const CHECK_MARK = '✓';
 const THUMBNAIL_COUNT = 4;
 const TRUST_BADGES = ['Original com nota fiscal', 'Lote e validade conferidos', 'Entrega rápida em SP'] as const;
@@ -90,12 +95,13 @@ class ProductPage extends PageComponent<State> {
 
   renderVals() {
     const { quantity, thumbIndex, tabIndex } = this.state;
-    const pairedPrices = PAIRINGS.filter(({ product }) => this.isPaired(product.id)).map(({ product }) => product.price);
-    const comboTotal = sum([MAIN_PRODUCT.price, ...pairedPrices]);
+    const pairedPrices = PAIRINGS.filter(({ product }) => this.isPaired(product.id)).map(({ product }) => priceOf(product));
+    const comboTotal = sum([priceOf(MAIN_PRODUCT), ...pairedPrices]);
 
     return {
       qty: quantity,
-      lineTotal: formatBRL(multiply(MAIN_PRODUCT.price, quantity)),
+      unitPrice: formatBRL(priceOf(MAIN_PRODUCT)),
+      lineTotal: formatBRL(multiply(priceOf(MAIN_PRODUCT), quantity)),
       inc: () => this.changeQuantity(1),
       dec: () => this.changeQuantity(-1),
       thumbs: Array.from({ length: THUMBNAIL_COUNT }, (_unused, index) => ({
@@ -106,15 +112,16 @@ class ProductPage extends PageComponent<State> {
       })),
       trust: TRUST_BADGES,
       pairs: [
-        pairingCard(MAIN_PRODUCT.name, 'Este produto', formatBRL(MAIN_PRODUCT.price), true, () => undefined),
+        pairingCard(MAIN_PRODUCT.name, 'Este produto', formatBRL(priceOf(MAIN_PRODUCT)), true, () => undefined),
         ...PAIRINGS.map(({ product, reason }) =>
-          pairingCard(product.name, reason, formatBRL(product.price), this.isPaired(product.id), () =>
+          pairingCard(product.name, isAvailable(product.id) ? reason : 'Esgotado', formatBRL(priceOf(product)), this.isPaired(product.id) && isAvailable(product.id), () =>
             this.togglePairing(product.id),
           ),
         ),
       ],
       comboTotal: formatBRL(comboTotal),
       add: () => {
+        if (!isAvailable(MAIN_PRODUCT.id)) return;
         addToCart(MAIN_PRODUCT.id, quantity);
       },
       addCombo: () => {
@@ -130,4 +137,6 @@ class ProductPage extends PageComponent<State> {
   }
 }
 
-mountPage(ProductPage);
+const page = mountPage(ProductPage);
+window.addEventListener(CATALOG_EVENT, () => page.setState({}));
+void loadLiveCatalog();

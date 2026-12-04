@@ -3,7 +3,8 @@
  * e envio para o pagamento seguro do Mercado Pago (Pix ou cartão).
  * Monta a tela só com createElement/textContent (o site bloqueia innerHTML por Trusted Types).
  */
-import { CATALOG, FREE_SHIPPING_FROM, MAX_QUANTITY, normalizeCep, shippingFor, subtotalOf } from '../../api/_catalog.mjs';
+import { CATALOG, FREE_SHIPPING_FROM, isAvailable, MAX_QUANTITY, normalizeCep, shippingFor, subtotalOf } from '../../api/_catalog.mjs';
+import { CATALOG_EVENT, loadLiveCatalog } from '../shared/live';
 import { CART_EVENT, addToCart, readCart, setQuantity, type CartLine } from '../shared/cart';
 import { cents, formatBRL } from '../shared/money';
 import { saveLastOrder } from '../shared/order';
@@ -88,6 +89,8 @@ const ERROR_MESSAGES: Record<string, string> = {
   checkout_not_configured: 'O pagamento online está sendo configurado. Fale com o atendimento para finalizar o pedido.',
   outside_delivery_area: 'Por enquanto entregamos só na cidade de São Paulo e no Alto Tietê. Confira o CEP.',
   empty_cart: 'Seu carrinho está vazio.',
+  unavailable: 'Um item do carrinho acabou de esgotar. Atualize a página e remova o item para continuar.',
+  too_many_requests: 'Muitas tentativas seguidas. Espere um minuto e tente de novo.',
   payment_provider_unreachable: 'Não conseguimos falar com o Mercado Pago agora. Tente de novo em instantes.',
   payment_provider_error: 'O Mercado Pago recusou a criação do pagamento. Tente de novo ou fale com o atendimento.',
 };
@@ -102,6 +105,8 @@ class CheckoutPage {
   private quoteState: QuoteState = { status: 'idle' };
 
   constructor(private readonly root: HTMLElement) {
+    window.addEventListener(CATALOG_EVENT, () => this.render());
+    void loadLiveCatalog();
     window.addEventListener(CART_EVENT, () => {
       this.lines = readCart();
       this.render();
@@ -207,6 +212,7 @@ class CheckoutPage {
         h('h3', { class: 'co-name' }, item.name),
         item.includes && h('span', { class: 'co-meta' }, `Inclui: ${item.includes.join(', ')}`),
         h('span', { class: 'co-meta' }, `${brl(item.price)} cada`),
+        !isAvailable(line.id) && h('span', { class: 'co-error' }, 'Esgotado. Remova para finalizar a compra.'),
       ),
       h('div', { class: 'co-qty', role: 'group', 'aria-label': 'Quantidade' }, dec, h('span', { 'aria-live': 'polite' }, String(line.qty)), inc),
       h('strong', { class: 'co-line-total' }, brl(item.price * line.qty)),
@@ -329,6 +335,11 @@ class CheckoutPage {
   }
 
   private validate(): boolean {
+    const soldOut = this.lines.filter((l) => !isAvailable(l.id));
+    if (soldOut.length) {
+      this.message = `Esgotado: ${soldOut.map((l) => CATALOG[l.id]?.name ?? l.id).join(', ')}. Remova do carrinho para continuar.`;
+      return false;
+    }
     const errors = new Set<string>();
     const f = this.form;
     if ((f.name ?? '').trim().split(/\s+/).length < 2) errors.add('name');

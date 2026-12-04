@@ -2,7 +2,7 @@
  * Carrinho guardado no navegador (localStorage). Só ids e quantidades: preço sempre vem do catálogo.
  * Avisa as outras partes da página pelo evento "ff:cart".
  */
-import { CATALOG, MAX_QUANTITY, sanitizeLines } from '../../api/_catalog.mjs';
+import { CATALOG, isAvailable, MAX_QUANTITY, sanitizeLines } from '../../api/_catalog.mjs';
 import { track } from './track';
 
 export interface CartLine {
@@ -33,7 +33,7 @@ export function writeCart(lines: readonly CartLine[]): CartLine[] {
 }
 
 export function addToCart(id: string, qty = 1): CartLine[] {
-  if (!Object.prototype.hasOwnProperty.call(CATALOG, id)) return readCart();
+  if (!Object.prototype.hasOwnProperty.call(CATALOG, id) || !isAvailable(id)) return readCart();
   const lines = readCart();
   const existing = lines.find((line) => line.id === id);
   const next = existing
