@@ -74,3 +74,15 @@ mede a distância até o ponto de saída e cobra taxa base + valor por km (`MOTO
 Área atendida: `DELIVERY_CITIES` (capital + Alto Tietê). Sem coordenadas, usa a tabela por faixa de CEP de `api/_catalog.mjs`.
 O formulário preenche rua e bairro pelo CEP.
 Os pedidos pagos aparecem no painel do Mercado Pago, com o endereço de entrega e o WhatsApp no campo de informações adicionais.
+
+## Painel interno (/admin)
+
+Pedidos, nota fiscal, estoque, embalagens, caixa e contas a pagar/receber. Dados no Supabase (projeto `final-form`).
+
+- Acesso: só os e-mails da tabela `admins` (hoje finalform.suple@gmail.com e daviviana2732@gmail.com). Para incluir alguém:
+  `insert into admins (email) values ('nome@exemplo.com');`
+- Primeiro acesso: em /admin, "Primeiro acesso? Criar senha", confirmar pelo e-mail do Supabase e entrar.
+- Vendas do site: o botão "Buscar no Mercado Pago" (e a abertura do painel) chama `api/admin-sync.mjs`, que lê os pagamentos
+  dos últimos 60 dias e grava pela função `sync_payment`: cria o pedido, baixa o estoque (kits baixam os componentes)
+  e lança a conta a receber com a data de liberação do Mercado Pago.
+- Regras de negócio ficam no banco (funções `set_order_status`, `create_manual_order`, `settle_bill`, gatilhos de estoque).
