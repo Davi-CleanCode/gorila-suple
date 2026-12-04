@@ -105,7 +105,10 @@ class CheckoutPage {
   private quoteState: QuoteState = { status: 'idle' };
 
   constructor(private readonly root: HTMLElement) {
-    window.addEventListener(CATALOG_EVENT, () => this.render());
+    window.addEventListener(CATALOG_EVENT, () => {
+      this.lines = readCart(); // produtos novos do painel só são reconhecidos depois do catálogo
+      this.render();
+    });
     void loadLiveCatalog();
     window.addEventListener(CART_EVENT, () => {
       this.lines = readCart();

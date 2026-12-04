@@ -253,7 +253,7 @@ function initOne(root: HTMLElement): void {
   bindDrag(state);
 
   // Filtro/busca mudam o [hidden] dos cards: remonta o cilindro
-  new MutationObserver(() => layout(state, true)).observe(ring, { attributes: true, attributeFilter: ['hidden'], subtree: true });
+  new MutationObserver(() => layout(state, true)).observe(ring, { attributes: true, attributeFilter: ['hidden'], subtree: true, childList: true });
   let resizeFrame = 0;
   window.addEventListener('resize', () => {
     cancelAnimationFrame(resizeFrame);

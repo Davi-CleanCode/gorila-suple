@@ -100,3 +100,6 @@ Pedidos, nota fiscal, estoque, embalagens, caixa e contas a pagar/receber. Dados
 - Cadastro no Supabase só é aceito para e-mails da tabela `admins` (gatilho em `auth.users`).
 - `/api/mp-webhook` nunca confia no corpo (busca o pagamento no Mercado Pago) e confere a assinatura
   `x-signature` se `MP_WEBHOOK_SECRET` estiver configurado.
+- Produto novo: painel → Estoque → "Novo produto" (nome, marca, categoria, frase, preço e foto). A foto vai para o
+  armazenamento `produtos` do Supabase (envio só por admin) e o card aparece na Home, igual aos outros, em até 1 minuto.
+  O carrinho e o checkout aceitam o produto novo; kits continuam sendo montados no código.

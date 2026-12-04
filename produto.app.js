@@ -20,7 +20,7 @@
   }
 
   // api/_catalog.mjs
-  var CATALOG = Object.freeze({
+  var CATALOG = {
     cre: { id: "cre", kind: "product", brand: "Integralmédica", name: "Creatina Hardcore 300g", price: 6e3, image: "assets/produtos/creatina-hardcore-300g.webp" },
     whey: { id: "whey", kind: "product", brand: "Synthesize", name: "Whey 100% Concentrado 907g", price: 12990, image: "assets/produtos/whey-synthesize-907g.webp" },
     pre: { id: "pre", kind: "product", brand: "Darkness", name: "Pré-treino Évora XT 300g", price: 9990 },
@@ -46,8 +46,12 @@
       includes: ["Whey 100% Concentrado 907g", "Creatina Hardcore 300g"],
       parts: ["whey", "cre"]
     }
-  });
+  };
   var AVAILABILITY = {};
+  var ID_RE = /^[a-z0-9-]{2,40}$/;
+  var IMAGE_RE = /^(assets\/produtos\/[a-z0-9._-]+|https:\/\/xkrhxzvxglszswxfudun\.supabase\.co\/storage\/v1\/object\/public\/produtos\/[A-Za-z0-9._-]+)$/;
+  var CATEGORIES = ["pre-treino", "proteina", "creatina", "barras", "outros"];
+  var txt = (v, max) => typeof v === "string" ? v.replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, max) : "";
   function applyLiveCatalog(rows) {
     if (!Array.isArray(rows)) return;
     for (const row of rows) {
@@ -55,8 +59,19 @@
         /** @type {Record<string, unknown>} */
         row != null ? row : {}
       );
-      const item = typeof r.id === "string" && Object.prototype.hasOwnProperty.call(CATALOG, r.id) ? CATALOG[r.id] : void 0;
-      if (!item) continue;
+      if (typeof r.id !== "string" || !ID_RE.test(r.id)) continue;
+      let item = Object.prototype.hasOwnProperty.call(CATALOG, r.id) ? CATALOG[r.id] : void 0;
+      if (!item) {
+        if (r.kind !== "product" || !Number.isInteger(r.price)) continue;
+        item = { id: r.id, kind: "product", brand: "", name: r.id, price: 0, fromPanel: true };
+        CATALOG[r.id] = item;
+      }
+      const brand = txt(r.brand, 60);
+      if (brand) item.brand = brand;
+      const description = txt(r.description, 140);
+      if (description) item.description = description;
+      if (typeof r.category === "string" && CATEGORIES.includes(r.category)) item.category = r.category;
+      if (typeof r.image_url === "string" && IMAGE_RE.test(r.image_url)) item.image = r.image_url;
       if (Number.isInteger(r.price) && /** @type {number} */
       r.price > 0 && /** @type {number} */
       r.price < 1e7) item.price = /** @type {number} */

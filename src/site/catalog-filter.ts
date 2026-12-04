@@ -20,16 +20,19 @@ function catalog(): HTMLElement | null {
   return document.querySelector<HTMLElement>(CATALOG);
 }
 
+let current = { category: ALL, query: '' };
+
 function apply(category: string, query: string): void {
   const root = catalog();
   if (!root) return;
+  current = { category, query };
   const q = normalize(query);
   let visible = 0;
 
   root.querySelectorAll<HTMLElement>(CARD).forEach((card) => {
     const inCategory = category === ALL || card.dataset.cat === category;
     const matches = !q || normalize(card.textContent ?? '').includes(q);
-    const show = inCategory && matches;
+    const show = inCategory && matches && card.dataset.off !== '1'; // data-off: escondido no painel
     card.hidden = !show;
     if (show) visible += 1;
   });
@@ -61,6 +64,11 @@ function syncSearchInputs(query: string): void {
   document.querySelectorAll<HTMLInputElement>(`${SEARCH_FORM} input[name="q"]`).forEach((input) => {
     input.value = query;
   });
+}
+
+/** Reaplica o filtro atual (ex.: depois que o painel adiciona ou esconde produtos). */
+export function refreshCatalogFilter(): void {
+  apply(current.category, current.query);
 }
 
 export function initCatalogFilter(): void {

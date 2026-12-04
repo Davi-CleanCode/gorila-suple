@@ -2,7 +2,7 @@
 "use strict";
 (() => {
   // api/_catalog.mjs
-  var CATALOG = Object.freeze({
+  var CATALOG = {
     cre: { id: "cre", kind: "product", brand: "Integralmédica", name: "Creatina Hardcore 300g", price: 6e3, image: "assets/produtos/creatina-hardcore-300g.webp" },
     whey: { id: "whey", kind: "product", brand: "Synthesize", name: "Whey 100% Concentrado 907g", price: 12990, image: "assets/produtos/whey-synthesize-907g.webp" },
     pre: { id: "pre", kind: "product", brand: "Darkness", name: "Pré-treino Évora XT 300g", price: 9990 },
@@ -28,7 +28,7 @@
       includes: ["Whey 100% Concentrado 907g", "Creatina Hardcore 300g"],
       parts: ["whey", "cre"]
     }
-  });
+  };
   var MAX_QUANTITY = 20;
   var MAX_CART_LINES = 15;
   var SHIPPING_ZONES = Object.freeze([

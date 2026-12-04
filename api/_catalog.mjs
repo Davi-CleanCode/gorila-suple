@@ -9,11 +9,16 @@
 
 /**
  * @typedef {{ id: string, kind: 'product' | 'kit', brand: string, name: string, price: number,
- *             image?: string, includes?: readonly string[], parts?: readonly string[] }} CatalogItem
+ *             image?: string, includes?: readonly string[], parts?: readonly string[],
+ *             description?: string, category?: string, fromPanel?: boolean }} CatalogItem
  */
 
-/** @type {Readonly<Record<string, CatalogItem>>} */
-export const CATALOG = Object.freeze({
+/**
+ * Produtos com página e foto no código. Produtos novos criados no painel entram aqui em tempo de execução
+ * (applyLiveCatalog), por isso o objeto não é congelado.
+ * @type {Record<string, CatalogItem>}
+ */
+export const CATALOG = {
   cre: { id: 'cre', kind: 'product', brand: 'Integralmédica', name: 'Creatina Hardcore 300g', price: 6000, image: 'assets/produtos/creatina-hardcore-300g.webp' },
   whey: { id: 'whey', kind: 'product', brand: 'Synthesize', name: 'Whey 100% Concentrado 907g', price: 12990, image: 'assets/produtos/whey-synthesize-907g.webp' },
   pre: { id: 'pre', kind: 'product', brand: 'Darkness', name: 'Pré-treino Évora XT 300g', price: 9990 },
@@ -27,7 +32,7 @@ export const CATALOG = Object.freeze({
     id: 'kit-iniciante', kind: 'kit', brand: 'Kit com 10% OFF', name: 'Kit Iniciante', price: 17091,
     image: 'assets/hero-creatina.jpg', includes: ['Whey 100% Concentrado 907g', 'Creatina Hardcore 300g'], parts: ['whey', 'cre'],
   },
-});
+};
 
 /**
  * Disponibilidade vinda do painel (/admin). Vazio = tudo à venda (ex.: sem conexão com o banco).
@@ -35,17 +40,35 @@ export const CATALOG = Object.freeze({
  */
 export const AVAILABILITY = {};
 
+const ID_RE = /^[a-z0-9-]{2,40}$/;
+const IMAGE_RE = /^(assets\/produtos\/[a-z0-9._-]+|https:\/\/xkrhxzvxglszswxfudun\.supabase\.co\/storage\/v1\/object\/public\/produtos\/[A-Za-z0-9._-]+)$/;
+const CATEGORIES = ['pre-treino', 'proteina', 'creatina', 'barras', 'outros'];
+/** @param {unknown} v @param {number} max */
+const txt = (v, max) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, max) : '');
+
 /**
- * Aplica preços, nomes e disponibilidade do painel sobre o catálogo do código.
- * Produtos novos só aparecem no site quando ganham página e foto no código; aqui só atualiza os existentes.
+ * Aplica o painel sobre o catálogo: preço, nome, marca, descrição, categoria, foto e disponibilidade.
+ * Produtos novos (criados no painel) entram no catálogo e ganham card na Home.
  * @param {unknown} rows
  */
 export function applyLiveCatalog(rows) {
   if (!Array.isArray(rows)) return;
   for (const row of rows) {
     const r = /** @type {Record<string, unknown>} */ (row ?? {});
-    const item = typeof r.id === 'string' && Object.prototype.hasOwnProperty.call(CATALOG, r.id) ? CATALOG[r.id] : undefined;
-    if (!item) continue;
+    if (typeof r.id !== 'string' || !ID_RE.test(r.id)) continue;
+    let item = Object.prototype.hasOwnProperty.call(CATALOG, r.id) ? CATALOG[r.id] : undefined;
+    if (!item) {
+      // Produto novo do painel: só produtos simples (kits precisam de montagem no código)
+      if (r.kind !== 'product' || !Number.isInteger(r.price)) continue;
+      item = { id: r.id, kind: 'product', brand: '', name: r.id, price: 0, fromPanel: true };
+      CATALOG[r.id] = item;
+    }
+    const brand = txt(r.brand, 60);
+    if (brand) item.brand = brand;
+    const description = txt(r.description, 140);
+    if (description) item.description = description;
+    if (typeof r.category === 'string' && CATEGORIES.includes(r.category)) item.category = r.category;
+    if (typeof r.image_url === 'string' && IMAGE_RE.test(r.image_url)) item.image = r.image_url;
     if (Number.isInteger(r.price) && /** @type {number} */ (r.price) > 0 && /** @type {number} */ (r.price) < 10_000_000) item.price = /** @type {number} */ (r.price);
     if (typeof r.name === 'string' && r.name.trim()) item.name = r.name.trim().slice(0, 120);
     AVAILABILITY[item.id] = { available: r.available !== false, visible: r.visible !== false };

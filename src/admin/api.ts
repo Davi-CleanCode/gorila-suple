@@ -139,3 +139,26 @@ export async function syncMercadoPago(): Promise<{ lidos: number; pedidos: numbe
   if (!r.ok) throw new ApiError(String(data.error ?? 'Falha ao sincronizar'), r.status);
   return data as { lidos: number; pedidos: number; ignorados: number; erros: number };
 }
+
+/** Reduz a foto (máx. 800 px, WebP) e envia para o armazenamento do Supabase. Devolve o endereço público. */
+export async function uploadProductPhoto(file: File, productId: string): Promise<string> {
+  if (!/^image\/(png|jpeg|webp)$/.test(file.type)) throw new ApiError('Use uma foto JPG, PNG ou WebP.', 400);
+  if (file.size > 15 * 1024 * 1024) throw new ApiError('Foto muito grande (máximo 15 MB).', 400);
+  const bitmap = await createImageBitmap(file);
+  const scale = Math.min(1, 800 / Math.max(bitmap.width, bitmap.height));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.round(bitmap.width * scale);
+  canvas.height = Math.round(bitmap.height * scale);
+  canvas.getContext('2d')!.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/webp', 0.86));
+  if (!blob) throw new ApiError('Não foi possível preparar a foto.', 400);
+  const name = `${productId}-${Date.now().toString(36)}.webp`;
+  const token = await auth.token();
+  const r = await fetch(`${SUPABASE_URL}/storage/v1/object/produtos/${name}`, {
+    method: 'POST',
+    headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${token}`, 'Content-Type': 'image/webp', 'x-upsert': 'false', 'cache-control': '31536000' },
+    body: blob,
+  });
+  if (!r.ok) throw new ApiError('Não foi possível enviar a foto.', r.status);
+  return `${SUPABASE_URL}/storage/v1/object/public/produtos/${name}`;
+}

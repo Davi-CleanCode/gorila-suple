@@ -38,7 +38,12 @@ export async function loadLiveCatalog() {
 export function publicCatalog() {
   return Object.values(CATALOG).map((item) => ({
     id: item.id,
+    kind: item.kind,
     name: item.name,
+    brand: item.brand,
+    description: item.description ?? '',
+    category: item.category ?? '',
+    image_url: item.image ?? '',
     price: item.price,
     available: AVAILABILITY[item.id]?.available !== false,
     visible: AVAILABILITY[item.id]?.visible !== false,

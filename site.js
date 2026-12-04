@@ -91,16 +91,18 @@
   function catalog() {
     return document.querySelector(CATALOG);
   }
+  var current = { category: ALL, query: "" };
   function apply(category, query) {
     const root = catalog();
     if (!root) return;
+    current = { category, query };
     const q = normalize(query);
     let visible = 0;
     root.querySelectorAll(CARD).forEach((card) => {
       var _a;
       const inCategory = category === ALL || card.dataset.cat === category;
       const matches = !q || normalize((_a = card.textContent) != null ? _a : "").includes(q);
-      const show = inCategory && matches;
+      const show = inCategory && matches && card.dataset.off !== "1";
       card.hidden = !show;
       if (show) visible += 1;
     });
@@ -125,6 +127,9 @@
     document.querySelectorAll(`${SEARCH_FORM} input[name="q"]`).forEach((input) => {
       input.value = query;
     });
+  }
+  function refreshCatalogFilter() {
+    apply(current.category, current.query);
   }
   function initCatalogFilter() {
     var _a;
@@ -168,7 +173,7 @@
   }
 
   // api/_catalog.mjs
-  var CATALOG2 = Object.freeze({
+  var CATALOG2 = {
     cre: { id: "cre", kind: "product", brand: "Integralmédica", name: "Creatina Hardcore 300g", price: 6e3, image: "assets/produtos/creatina-hardcore-300g.webp" },
     whey: { id: "whey", kind: "product", brand: "Synthesize", name: "Whey 100% Concentrado 907g", price: 12990, image: "assets/produtos/whey-synthesize-907g.webp" },
     pre: { id: "pre", kind: "product", brand: "Darkness", name: "Pré-treino Évora XT 300g", price: 9990 },
@@ -194,8 +199,12 @@
       includes: ["Whey 100% Concentrado 907g", "Creatina Hardcore 300g"],
       parts: ["whey", "cre"]
     }
-  });
+  };
   var AVAILABILITY = {};
+  var ID_RE = /^[a-z0-9-]{2,40}$/;
+  var IMAGE_RE = /^(assets\/produtos\/[a-z0-9._-]+|https:\/\/xkrhxzvxglszswxfudun\.supabase\.co\/storage\/v1\/object\/public\/produtos\/[A-Za-z0-9._-]+)$/;
+  var CATEGORIES = ["pre-treino", "proteina", "creatina", "barras", "outros"];
+  var txt = (v, max) => typeof v === "string" ? v.replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, max) : "";
   function applyLiveCatalog(rows) {
     if (!Array.isArray(rows)) return;
     for (const row of rows) {
@@ -203,8 +212,19 @@
         /** @type {Record<string, unknown>} */
         row != null ? row : {}
       );
-      const item = typeof r.id === "string" && Object.prototype.hasOwnProperty.call(CATALOG2, r.id) ? CATALOG2[r.id] : void 0;
-      if (!item) continue;
+      if (typeof r.id !== "string" || !ID_RE.test(r.id)) continue;
+      let item = Object.prototype.hasOwnProperty.call(CATALOG2, r.id) ? CATALOG2[r.id] : void 0;
+      if (!item) {
+        if (r.kind !== "product" || !Number.isInteger(r.price)) continue;
+        item = { id: r.id, kind: "product", brand: "", name: r.id, price: 0, fromPanel: true };
+        CATALOG2[r.id] = item;
+      }
+      const brand = txt(r.brand, 60);
+      if (brand) item.brand = brand;
+      const description = txt(r.description, 140);
+      if (description) item.description = description;
+      if (typeof r.category === "string" && CATEGORIES.includes(r.category)) item.category = r.category;
+      if (typeof r.image_url === "string" && IMAGE_RE.test(r.image_url)) item.image = r.image_url;
       if (Number.isInteger(r.price) && /** @type {number} */
       r.price > 0 && /** @type {number} */
       r.price < 1e7) item.price = /** @type {number} */
@@ -301,8 +321,8 @@
   var CART_PAGE = "carrinho.html";
   function renderCount() {
     const count = cartCount();
-    document.querySelectorAll(COUNT_SELECTOR).forEach((el) => {
-      el.textContent = String(count);
+    document.querySelectorAll(COUNT_SELECTOR).forEach((el2) => {
+      el2.textContent = String(count);
     });
     document.querySelectorAll(CART_LINK_SELECTOR).forEach((link) => {
       link.setAttribute("aria-label", `Carrinho, ${count} ${count === 1 ? "item" : "itens"}`);
@@ -319,6 +339,7 @@
       window.location.assign(CART_PAGE);
     });
     window.addEventListener(CART_EVENT, renderCount);
+    window.addEventListener("ff:catalog", renderCount);
     window.addEventListener("storage", renderCount);
     renderCount();
   }
@@ -425,9 +446,9 @@
       } else {
         item.style.opacity = String(Math.max(0, 1 - Math.abs(delta) / 110));
       }
-      item.querySelectorAll("a,button").forEach((el) => {
-        if (isFront) el.removeAttribute("tabindex");
-        else el.setAttribute("tabindex", "-1");
+      item.querySelectorAll("a,button").forEach((el2) => {
+        if (isFront) el2.removeAttribute("tabindex");
+        else el2.setAttribute("tabindex", "-1");
       });
       item.setAttribute("aria-hidden", String(!isFront));
     });
@@ -560,8 +581,8 @@
           scrollToIndex(state2, i);
           return;
         }
-        const current = (state2.index % n + n) % n;
-        let delta = i - current;
+        const current2 = (state2.index % n + n) % n;
+        let delta = i - current2;
         if (state2.loop) {
           if (delta > n / 2) delta -= n;
           if (delta < -n / 2) delta += n;
@@ -599,7 +620,7 @@
     });
     root.addEventListener("mouseenter", () => stopAutoplay(state2));
     bindDrag(state2);
-    new MutationObserver(() => layout(state2, true)).observe(ring, { attributes: true, attributeFilter: ["hidden"], subtree: true });
+    new MutationObserver(() => layout(state2, true)).observe(ring, { attributes: true, attributeFilter: ["hidden"], subtree: true, childList: true });
     let resizeFrame = 0;
     window.addEventListener("resize", () => {
       cancelAnimationFrame(resizeFrame);
@@ -740,8 +761,8 @@
       else if (state === "waiting") pending.push(event.detail);
     });
     document.addEventListener("gorila:consent", (event) => decide(event.detail.analytics));
-    const current = window.gorilaConsent;
-    if (current) decide(current.analytics);
+    const current2 = window.gorilaConsent;
+    if (current2) decide(current2.analytics);
   }
 
   // src/shared/live.ts
@@ -804,38 +825,115 @@
     });
     return prices.every((p) => typeof p === "number") ? prices.reduce((a, b) => a + b, 0) : null;
   }
+  var CATEGORY_LABEL = { "pre-treino": "Pré-treino", proteina: "Proteínas", creatina: "Creatina", barras: "Barras", outros: "Outros" };
+  function el(tag, attrs, ...children) {
+    const node = document.createElement(tag);
+    Object.entries(attrs).forEach(([k, v]) => node.setAttribute(k, v));
+    node.append(...children);
+    return node;
+  }
+  function productCard(item) {
+    var _a;
+    const photo = item.image ? el("img", { class: "pc-photo", src: item.image, alt: "", width: "300", height: "300", loading: "lazy" }) : el("span", { class: "pc-noimg" }, "Final Form");
+    return el(
+      "article",
+      { class: "pc", "data-cat": item.category || "outros", "data-product": item.id },
+      el("span", { class: "pc-img", "aria-hidden": "true" }, photo),
+      el(
+        "div",
+        { class: "pc-body" },
+        el("span", { class: "pc-brand" }, item.brand),
+        el("h3", { class: "pc-name" }, item.name),
+        el("span", { class: "pc-desc" }, (_a = item.description) != null ? _a : ""),
+        el(
+          "div",
+          { class: "pc-foot" },
+          el("span", { class: "pc-price", "data-price": item.id }, brl(item.price)),
+          el("button", { type: "button", class: "cta cta--sm", "data-add-to-cart": item.id, "aria-label": `Comprar ${item.name}` }, "Comprar")
+        )
+      )
+    );
+  }
+  function syncCards() {
+    var _a;
+    const ring = document.querySelector("[data-catalog]");
+    if (!ring) return false;
+    let changed = false;
+    Object.values(CATALOG2).forEach((item) => {
+      var _a2, _b, _c, _d;
+      if (item.kind !== "product") return;
+      let card = ring.querySelector(`[data-product="${CSS.escape(item.id)}"]`);
+      if (!card && item.fromPanel && item.price > 0) {
+        card = productCard(item);
+        ring.append(card);
+        changed = true;
+      }
+      if (!card) return;
+      const name = (_a2 = card.querySelector(".pc-name a")) != null ? _a2 : card.querySelector(".pc-name");
+      if (name && name.textContent !== item.name) name.textContent = item.name;
+      const brand = card.querySelector(".pc-brand");
+      if (brand && item.brand && brand.textContent !== item.brand) brand.textContent = item.brand;
+      const desc = card.querySelector(".pc-desc");
+      if (desc && item.description && desc.textContent !== item.description) desc.textContent = item.description;
+      if (item.image) {
+        const img = card.querySelector("img.pc-photo");
+        if (img && img.getAttribute("src") !== item.image) img.src = item.image;
+        else if (!img) (_b = card.querySelector(".pc-img")) == null ? void 0 : _b.replaceChildren(el("img", { class: "pc-photo", src: item.image, alt: "", width: "300", height: "300", loading: "lazy" }));
+      }
+      if (item.category && card.dataset.cat !== item.category) {
+        card.dataset.cat = item.category;
+        changed = true;
+      }
+      const off = ((_c = AVAILABILITY[item.id]) == null ? void 0 : _c.visible) === false ? "1" : "";
+      if (((_d = card.dataset.off) != null ? _d : "") !== off) {
+        if (off) card.dataset.off = off;
+        else delete card.dataset.off;
+        changed = true;
+      }
+    });
+    const chips = document.querySelector(".chips2");
+    const hasOther = Object.values(CATALOG2).some((i) => {
+      var _a2;
+      return i.kind === "product" && i.category === "outros" && ((_a2 = AVAILABILITY[i.id]) == null ? void 0 : _a2.visible) !== false;
+    });
+    if (chips && hasOther && !chips.querySelector('[data-filter="outros"]')) {
+      chips.append(el("button", { type: "button", class: "chip", "data-filter": "outros", "aria-pressed": "false" }, (_a = CATEGORY_LABEL.outros) != null ? _a : "Outros"));
+    }
+    return changed;
+  }
   function update() {
-    document.querySelectorAll("[data-price]").forEach((el) => {
+    if (syncCards()) refreshCatalogFilter();
+    document.querySelectorAll("[data-price]").forEach((el2) => {
       var _a, _b;
-      const item = CATALOG2[(_a = el.dataset.price) != null ? _a : ""];
-      if (item) el.textContent = `${(_b = el.dataset.pricePrefix) != null ? _b : ""}${brl(item.price)}`;
+      const item = CATALOG2[(_a = el2.dataset.price) != null ? _a : ""];
+      if (item) el2.textContent = `${(_b = el2.dataset.pricePrefix) != null ? _b : ""}${brl(item.price)}`;
     });
-    document.querySelectorAll("[data-price-old]").forEach((el) => {
+    document.querySelectorAll("[data-price-old]").forEach((el2) => {
       var _a, _b;
-      const full = fullPrice((_a = el.dataset.priceOld) != null ? _a : "");
-      if (full) el.textContent = `${(_b = el.dataset.pricePrefix) != null ? _b : "De "}${brl(full)}`;
+      const full = fullPrice((_a = el2.dataset.priceOld) != null ? _a : "");
+      if (full) el2.textContent = `${(_b = el2.dataset.pricePrefix) != null ? _b : "De "}${brl(full)}`;
     });
-    document.querySelectorAll("[data-product]").forEach((el) => {
+    document.querySelectorAll("[data-product]:not([data-cat])").forEach((node) => {
       var _a, _b;
-      el.hidden = ((_b = AVAILABILITY[(_a = el.dataset.product) != null ? _a : ""]) == null ? void 0 : _b.visible) === false;
+      node.hidden = ((_b = AVAILABILITY[(_a = node.dataset.product) != null ? _a : ""]) == null ? void 0 : _b.visible) === false;
     });
-    document.querySelectorAll("[data-add-to-cart], [data-buy]").forEach((el) => {
+    document.querySelectorAll("[data-add-to-cart], [data-buy]").forEach((el2) => {
       var _a, _b, _c, _d, _e;
-      const id = (_b = (_a = el.dataset.addToCart) != null ? _a : el.dataset.buy) != null ? _b : "";
+      const id = (_b = (_a = el2.dataset.addToCart) != null ? _a : el2.dataset.buy) != null ? _b : "";
       const soldOut = ((_c = AVAILABILITY[id]) == null ? void 0 : _c.available) === false;
-      if (soldOut && !el.dataset.soldOut) {
-        el.dataset.soldOut = "1";
-        el.dataset.label = (_d = el.textContent) != null ? _d : "";
-        el.textContent = "Esgotado";
-        el.setAttribute("aria-disabled", "true");
-        if (el instanceof HTMLButtonElement) el.disabled = true;
-        el.classList.add("is-sold-out");
-      } else if (!soldOut && el.dataset.soldOut) {
-        el.textContent = (_e = el.dataset.label) != null ? _e : el.textContent;
-        delete el.dataset.soldOut;
-        el.removeAttribute("aria-disabled");
-        if (el instanceof HTMLButtonElement) el.disabled = false;
-        el.classList.remove("is-sold-out");
+      if (soldOut && !el2.dataset.soldOut) {
+        el2.dataset.soldOut = "1";
+        el2.dataset.label = (_d = el2.textContent) != null ? _d : "";
+        el2.textContent = "Esgotado";
+        el2.setAttribute("aria-disabled", "true");
+        if (el2 instanceof HTMLButtonElement) el2.disabled = true;
+        el2.classList.add("is-sold-out");
+      } else if (!soldOut && el2.dataset.soldOut) {
+        el2.textContent = (_e = el2.dataset.label) != null ? _e : el2.textContent;
+        delete el2.dataset.soldOut;
+        el2.removeAttribute("aria-disabled");
+        if (el2 instanceof HTMLButtonElement) el2.disabled = false;
+        el2.classList.remove("is-sold-out");
       }
     });
   }

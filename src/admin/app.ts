@@ -2,11 +2,11 @@
  * Painel interno da Final Form (/admin): pedidos e notas, estoque, embalagens, caixa e contas.
  * Dados no Supabase; só e-mails cadastrados como admin conseguem ler ou gravar.
  */
-import { ApiError, auth, db, syncMercadoPago } from './api';
+import { ApiError, auth, db, syncMercadoPago, uploadProductPhoto } from './api';
 import { addDays, dateBR, dateTimeBR, field, h, money, moneyInput, openDialog, parseMoney, select, toast, today, val, type Child } from './ui';
 
 // ---------- Tipos ----------
-interface Product { id: string; name: string; brand: string; kind: 'product' | 'kit'; price: number; cost: number; stock: number; min_stock: number; active: boolean; site_status: 'venda' | 'esgotado' | 'oculto'; auto_sold_out: boolean }
+interface Product { id: string; name: string; brand: string; kind: 'product' | 'kit'; price: number; cost: number; stock: number; min_stock: number; active: boolean; site_status: 'venda' | 'esgotado' | 'oculto'; auto_sold_out: boolean; description: string; category: string; image_url: string }
 interface KitComponent { kit_id: string; product_id: string; qty: number }
 interface Packaging { id: number; name: string; unit: string; stock: number; min_stock: number; unit_cost: number; active: boolean }
 interface OrderItem { id: number; order_id: string; product_id: string | null; name: string; qty: number; unit_price: number }
@@ -552,7 +552,7 @@ async function viewStock(): Promise<Node> {
   return h(
     'div',
     {},
-    pageHead('Estoque', h('button', { type: 'button', class: 'ad-btn ad-btn--ghost', onclick: () => stockAdjustDialog() }, 'Ajuste ou perda'), h('button', { type: 'button', class: 'ad-btn', onclick: () => stockEntryDialog() }, 'Entrada de mercadoria')),
+    pageHead('Estoque', h('button', { type: 'button', class: 'ad-btn ad-btn--ghost', onclick: () => productDialog() }, 'Novo produto'), h('button', { type: 'button', class: 'ad-btn ad-btn--ghost', onclick: () => stockAdjustDialog() }, 'Ajuste ou perda'), h('button', { type: 'button', class: 'ad-btn', onclick: () => stockEntryDialog() }, 'Entrada de mercadoria')),
     h('p', { class: 'ad-muted' }, `Valor em estoque (pelo custo médio): ${money(value)}`),
     h(
       'div',
@@ -569,7 +569,7 @@ async function viewStock(): Promise<Node> {
             return h(
               'tr',
               {},
-              h('td', {}, h('strong', {}, p.name), h('small', { class: 'ad-muted ad-block' }, p.brand)),
+              h('td', {}, h('div', { class: 'ad-prod' }, h('img', { class: 'ad-thumb', alt: '', src: p.image_url || 'assets/logo-emblem.png', loading: 'lazy' }), h('div', {}, h('strong', {}, p.name), h('small', { class: 'ad-muted ad-block' }, p.brand)))),
               h('td', { class: `num ${p.stock <= p.min_stock ? 'ad-neg' : ''}` }, String(p.stock)),
               h('td', { class: 'num' }, String(p.min_stock)),
               h('td', { class: 'num' }, p.cost ? money(p.cost) : '—'),
@@ -665,35 +665,57 @@ function stockAdjustDialog(): void {
   );
 }
 
-function productDialog(p: Product): void {
-  const status = select('site_status', [['venda', 'À venda'], ['esgotado', 'Esgotado'], ['oculto', 'Escondido do site']], p.site_status);
-  const auto = h('input', { type: 'checkbox', name: 'auto', checked: p.auto_sold_out, class: 'ad-check' });
+const CATEGORY_OPTIONS: [string, string][] = [['pre-treino', 'Pré-treino'], ['proteina', 'Proteínas'], ['creatina', 'Creatina'], ['barras', 'Barras'], ['outros', 'Outros']];
+
+function slugify(text: string): string {
+  return text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 30) || 'produto';
+}
+
+/** Cria (sem p) ou edita um produto. Produto novo aparece na Home do site com card igual aos outros. */
+function productDialog(p?: Product): void {
+  const isKit = p?.kind === 'kit';
+  const status = select('site_status', [['venda', 'À venda'], ['esgotado', 'Esgotado'], ['oculto', 'Escondido do site']], p?.site_status ?? 'venda');
+  const auto = h('input', { type: 'checkbox', name: 'auto', checked: p?.auto_sold_out ?? false, class: 'ad-check' });
+  const photo = h('input', { type: 'file', name: 'photo', accept: 'image/jpeg,image/png,image/webp', class: 'ad-file' });
+  const preview = h('img', { class: 'ad-photo', alt: '', src: p?.image_url || 'assets/logo-emblem.png' });
+  photo.addEventListener('change', () => {
+    const file = photo.files?.[0];
+    if (file) preview.src = URL.createObjectURL(file);
+  });
+  const desc = h('input', { name: 'description', value: p?.description ?? '', maxlength: '140', placeholder: 'Ex.: 25 g de proteína por dose.' });
   openDialog(
-    p.name,
+    p ? p.name : 'Novo produto',
     [
-      field('Nome no site', h('input', { name: 'name', value: p.name, required: true, maxlength: '120' })),
-      h('div', { class: 'ad-grid2' }, field('Preço de venda (R$)', h('input', { name: 'price', inputmode: 'decimal', value: moneyInput(p.price) })), field('No site', status)),
-      p.kind === 'product'
-        ? h('label', { class: 'ad-checkline' }, auto, h('span', {}, 'Mostrar "Esgotado" sozinho quando o estoque chegar a zero'))
-        : h('p', { class: 'ad-muted ad-small' }, 'O kit esgota sozinho quando um dos produtos dele esgota.'),
-      p.kind === 'product' ? h('div', { class: 'ad-grid2' }, field('Estoque mínimo', h('input', { type: 'number', name: 'min', min: '0', value: String(p.min_stock) })), field('Custo médio (R$)', h('input', { name: 'cost', inputmode: 'decimal', value: moneyInput(p.cost) }), 'Calculado nas entradas.')) : h('span'),
-      h('p', { class: 'ad-muted ad-small' }, 'Nome, preço e situação mudam no site em até 1 minuto. Pedidos já pagos não mudam.'),
+      field('Nome no site', h('input', { name: 'name', value: p?.name ?? '', required: true, maxlength: '120', placeholder: 'Ex.: Whey Isolado 900g' })),
+      isKit ? h('span') : h('div', { class: 'ad-grid2' }, field('Marca', h('input', { name: 'brand', value: p?.brand ?? '', maxlength: '60' })), field('Categoria', select('category', CATEGORY_OPTIONS, p?.category ?? 'proteina'))),
+      isKit ? h('span') : field('Frase do card', desc, 'Uma linha curta, como nos outros cards.'),
+      h('div', { class: 'ad-grid2' }, field('Preço de venda (R$)', h('input', { name: 'price', inputmode: 'decimal', value: p ? moneyInput(p.price) : '', required: true })), field('No site', status)),
+      isKit ? h('p', { class: 'ad-muted ad-small' }, 'O kit esgota sozinho quando um dos produtos dele esgota.') : h('div', { class: 'ad-photo-row' }, preview, field('Foto do produto', photo, 'JPG, PNG ou WebP. Fundo transparente fica melhor.')),
+      isKit ? h('span') : h('label', { class: 'ad-checkline' }, auto, h('span', {}, 'Mostrar "Esgotado" sozinho quando o estoque chegar a zero')),
+      isKit ? h('span') : h('div', { class: 'ad-grid2' }, field('Estoque mínimo', h('input', { type: 'number', name: 'min', min: '0', value: String(p?.min_stock ?? 2) })), p ? field('Custo médio (R$)', h('input', { name: 'cost', inputmode: 'decimal', value: moneyInput(p.cost) }), 'Calculado nas entradas.') : h('span')),
+      h('p', { class: 'ad-muted ad-small' }, p ? 'As mudanças aparecem no site em até 1 minuto. Pedidos já pagos não mudam.' : 'O produto entra na Home, em "Todos os produtos", em até 1 minuto. O estoque começa em zero: registre a entrada depois.'),
     ],
-    'Salvar',
+    p ? 'Salvar' : 'Criar produto',
     async (form) => {
       const price = parseMoney(val(form, 'price'));
       if (Number.isNaN(price) || price <= 0) throw new Error('Preço inválido.');
       const name = val(form, 'name');
-      if (!name) throw new Error('Dê um nome ao produto.');
+      if (name.length < 2) throw new Error('Dê um nome ao produto.');
+      const id = p?.id ?? `${slugify(name)}-${Math.random().toString(36).slice(2, 6)}`;
       const patch: Record<string, unknown> = { name, price, site_status: status.value };
-      if (p.kind === 'product') {
-        patch.auto_sold_out = auto.checked;
-        patch.min_stock = Math.max(0, parseInt(val(form, 'min'), 10) || 0);
-        const cost = parseMoney(val(form, 'cost'));
-        if (!Number.isNaN(cost)) patch.cost = cost;
+      if (!isKit) {
+        Object.assign(patch, { brand: val(form, 'brand'), category: val(form, 'category'), description: val(form, 'description'), auto_sold_out: auto.checked, min_stock: Math.max(0, parseInt(val(form, 'min'), 10) || 0) });
+        if (p) {
+          const cost = parseMoney(val(form, 'cost'));
+          if (!Number.isNaN(cost)) patch.cost = cost;
+        }
+        const file = photo.files?.[0];
+        if (file) patch.image_url = await uploadProductPhoto(file, id);
+        else if (!p) throw new Error('Escolha uma foto para o card do produto.');
       }
-      await db.update('products', `id=eq.${encodeURIComponent(p.id)}`, patch);
-      toast('Produto salvo. O site atualiza em até 1 minuto.');
+      if (p) await db.update('products', `id=eq.${encodeURIComponent(p.id)}`, patch);
+      else await db.insert('products', { id, kind: 'product', ...patch });
+      toast(p ? 'Produto salvo. O site atualiza em até 1 minuto.' : 'Produto criado. Ele aparece no site em até 1 minuto.');
       await loadBase();
       await render();
       return true;

@@ -30,6 +30,7 @@ export function initCartButtons(): void {
     window.location.assign(CART_PAGE);
   });
   window.addEventListener(CART_EVENT, renderCount);
+  window.addEventListener('ff:catalog', renderCount); // produtos novos do painel entram na contagem
   window.addEventListener('storage', renderCount);
   renderCount();
 }
