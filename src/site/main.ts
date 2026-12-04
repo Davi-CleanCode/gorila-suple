@@ -6,6 +6,7 @@ import { initConsent } from './consent';
 import { initCylinders } from './cylinder';
 import { initFlipCards } from './flip';
 import { initMobileMenu } from './menu';
+import { initPixel } from './pixel';
 import { initScrollReveal, initStaggerReveal } from './reveal';
 
 function markJavaScriptEnabled(): void {
@@ -24,3 +25,4 @@ initCartButtons();
 initCylinders();
 initFlipCards();
 initConsent();
+initPixel();

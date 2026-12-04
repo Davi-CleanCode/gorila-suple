@@ -70,3 +70,24 @@
 .co-status .co-lede{font-size:19px;line-height:1.6;margin:18px 0 28px}
 .co-status-actions{display:flex;flex-wrap:wrap;gap:16px 24px;align-items:center}
 @media (prefers-reduced-motion:reduce){.co-btn{transition:none}}
+
+/* Página de obrigado */
+.po-grid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(300px,1fr);gap:clamp(28px,5vw,64px);align-items:start}
+@media (max-width:900px){.po-grid{grid-template-columns:1fr}}
+.po-main .co-lede{font-size:19px;line-height:1.6;margin:18px 0 28px;max-width:56ch}
+.po-wa{background:#1F7A3D}
+.po-wa:hover{background:#25934A}
+.po-steps{list-style:none;margin:40px 0 0;padding:0;display:flex;flex-direction:column;gap:0;max-width:520px}
+.po-step{display:grid;grid-template-columns:40px minmax(0,1fr);gap:16px;padding-bottom:22px;position:relative}
+.po-step:not(:last-child):before{content:"";position:absolute;left:19px;top:40px;bottom:2px;width:2px;background:var(--line)}
+.po-step.is-done:before{background:var(--red)}
+.po-dot{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:var(--display);font-style:italic;font-weight:800;font-size:20px;border:2px solid var(--line);color:var(--muted);background:#fff;box-sizing:border-box}
+.po-step.is-done .po-dot{background:var(--red);border-color:var(--red);color:#fff}
+.po-step.is-now .po-dot{border-color:var(--red);color:var(--red)}
+.po-step strong{display:block;font-family:var(--display);font-style:italic;font-weight:800;font-size:22px;text-transform:uppercase;line-height:1.1;padding-top:8px}
+.po-step span{font-size:15px;color:var(--muted);line-height:1.5}
+.po-step.is-now strong{color:var(--red)}
+.po-summary{top:150px}
+.po-id{font-family:var(--display);font-style:italic;font-weight:800;font-size:26px;letter-spacing:.02em;margin-top:-6px}
+.po-items{list-style:none;margin:6px 0 0;padding:12px 0 0;border-top:1px solid rgba(241,234,220,.16);display:flex;flex-direction:column;gap:8px;font-size:15px}
+.po-address{margin-top:6px;padding-top:12px;border-top:1px solid rgba(241,234,220,.16)}

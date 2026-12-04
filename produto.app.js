@@ -109,6 +109,12 @@
     return [...merged].map(([id, qty]) => ({ id, qty }));
   }
 
+  // src/shared/track.ts
+  var TRACK_EVENT = "ff:track";
+  function track(detail) {
+    window.dispatchEvent(new CustomEvent(TRACK_EVENT, { detail }));
+  }
+
   // src/shared/cart.ts
   var STORAGE_KEY = "ff-cart-v1";
   var CART_EVENT = "ff:cart";
@@ -134,6 +140,7 @@
     const lines = readCart();
     const existing = lines.find((line) => line.id === id);
     const next = existing ? lines.map((line) => line.id === id ? { id, qty: Math.min(MAX_QUANTITY, line.qty + qty) } : line) : [...lines, { id, qty }];
+    track({ name: "AddToCart", params: { content_ids: [id], content_type: "product", currency: "BRL", value: CATALOG[id].price * qty / 100 } });
     return writeCart(next);
   }
 

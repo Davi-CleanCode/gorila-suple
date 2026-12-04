@@ -9,6 +9,7 @@
  *   SITE_URL         Endereço público do site, ex.: https://gorila-suple.vercel.app
  *   ORIGEM_CEP       CEP de onde o motoboy sai (frete por distância)
  *   ORIGEM_COORDS    opcional: "lat,lng" do ponto de saída, se a API de CEP não tiver coordenadas
+ *   META_CAPI_TOKEN  opcional: token da API de Conversões da Meta (usado em api/mp-webhook.mjs)
  *
  * O navegador nunca define preço, frete ou total: só envia ids e quantidades.
  */
@@ -49,6 +50,25 @@ function parseCustomer(raw) {
   if (!number) errors.push('number');
   if (district.length < 2) errors.push('district');
   return { errors, data: { name, email, phone, cep: cep ?? '', street, number, complement, district } };
+}
+
+/**
+ * Dados de medição de anúncios. Só são guardados se o cliente aceitou os cookies de anúncio.
+ * @param {unknown} raw
+ * @param {import('node:http').IncomingMessage} req
+ */
+function parseTracking(raw, req) {
+  const t = /** @type {Record<string, unknown>} */ (raw && typeof raw === 'object' ? raw : {});
+  if (t.consent !== true) return { ads_consent: false };
+  const cookie = (/** @type {unknown} */ v) => (typeof v === 'string' && /^fb\.\d\.\d{10,16}\.[\w-]{1,500}$/.test(v) ? v : '');
+  const forwarded = String(req.headers['x-forwarded-for'] ?? '').split(',')[0].trim();
+  return {
+    ads_consent: true,
+    fbp: cookie(t.fbp),
+    fbc: cookie(t.fbc),
+    client_ip: /^[\d.:a-fA-F]{3,45}$/.test(forwarded) ? forwarded : '',
+    client_ua: text(req.headers['user-agent'], 300),
+  };
 }
 
 /** @param {import('node:http').IncomingMessage} req */
@@ -147,6 +167,7 @@ export default async function handler(req, res) {
       failure: `${siteUrl}/pedido?status=recusado`,
     },
     auto_return: 'approved',
+    notification_url: `${siteUrl}/api/mp-webhook`,
     external_reference: orderId,
     statement_descriptor: 'FINALFORM',
     payment_methods: { installments: 12, excluded_payment_types: [{ id: 'ticket' }] },
@@ -156,6 +177,12 @@ export default async function handler(req, res) {
       regiao: shipping.region,
       frete_calculo: shipping.method,
       whatsapp: phone,
+      cliente_nome: name,
+      cliente_email: email,
+      cidade: shipping.address.city,
+      cep,
+      itens: lines.map(({ id, qty }) => `${id}:${qty}`).join(','),
+      ...parseTracking(body.tracking, req),
     },
   };
 

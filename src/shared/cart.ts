@@ -3,6 +3,7 @@
  * Avisa as outras partes da página pelo evento "ff:cart".
  */
 import { CATALOG, MAX_QUANTITY, sanitizeLines } from '../../api/_catalog.mjs';
+import { track } from './track';
 
 export interface CartLine {
   readonly id: string;
@@ -38,6 +39,7 @@ export function addToCart(id: string, qty = 1): CartLine[] {
   const next = existing
     ? lines.map((line) => (line.id === id ? { id, qty: Math.min(MAX_QUANTITY, line.qty + qty) } : line))
     : [...lines, { id, qty }];
+  track({ name: 'AddToCart', params: { content_ids: [id], content_type: 'product', currency: 'BRL', value: (CATALOG[id].price * qty) / 100 } });
   return writeCart(next);
 }
 

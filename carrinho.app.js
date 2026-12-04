@@ -83,6 +83,28 @@
     return lines.reduce((total, line) => total + CATALOG[line.id].price * line.qty, 0);
   }
 
+  // src/shared/track.ts
+  var TRACK_EVENT = "ff:track";
+  function track(detail) {
+    window.dispatchEvent(new CustomEvent(TRACK_EVENT, { detail }));
+  }
+  function pixelCookies() {
+    const read = (key) => {
+      const match = document.cookie.split("; ").find((part) => part.startsWith(`${key}=`));
+      return match ? decodeURIComponent(match.slice(key.length + 1)) : "";
+    };
+    return { fbp: read("_fbp"), fbc: read("_fbc") };
+  }
+  function adsConsent() {
+    var _a;
+    try {
+      const saved = JSON.parse((_a = window.localStorage.getItem("gorila-consent-v1")) != null ? _a : "null");
+      return (saved == null ? void 0 : saved.analytics) === true;
+    } catch {
+      return false;
+    }
+  }
+
   // src/shared/cart.ts
   var STORAGE_KEY = "ff-cart-v1";
   var CART_EVENT = "ff:cart";
@@ -108,6 +130,7 @@
     const lines = readCart();
     const existing = lines.find((line) => line.id === id);
     const next = existing ? lines.map((line) => line.id === id ? { id, qty: Math.min(MAX_QUANTITY, line.qty + qty) } : line) : [...lines, { id, qty }];
+    track({ name: "AddToCart", params: { content_ids: [id], content_type: "product", currency: "BRL", value: CATALOG[id].price * qty / 100 } });
     return writeCart(next);
   }
   function setQuantity(id, qty) {
@@ -126,6 +149,16 @@
   var brlFormatter = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
   function formatBRL(value) {
     return brlFormatter.format(value / 100);
+  }
+
+  // src/shared/order.ts
+  var STORAGE_KEY2 = "ff-last-order-v1";
+  var MAX_AGE_MS = 3 * 24 * 60 * 60 * 1e3;
+  function saveLastOrder(order) {
+    try {
+      window.localStorage.setItem(STORAGE_KEY2, JSON.stringify(order));
+    } catch {
+    }
   }
 
   // src/pages/carrinho.app.ts
@@ -442,7 +475,7 @@
       return true;
     }
     async pay() {
-      var _a, _b, _c, _d;
+      var _a, _b, _c, _d, _e, _f;
       if (this.busy) return;
       this.message = "";
       if (!this.validate()) {
@@ -453,13 +486,19 @@
       }
       this.busy = true;
       this.render();
+      const subtotal = subtotalOf(this.lines);
+      track({
+        name: "InitiateCheckout",
+        params: { content_ids: this.lines.map((l) => l.id), content_type: "product", num_items: this.lines.reduce((n, l) => n + l.qty, 0), currency: "BRL", value: subtotal / 100 }
+      });
       try {
         const response = await fetch(CHECKOUT_ENDPOINT, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             items: this.lines,
-            customer: { ...this.form, cep: this.cep, consent: void 0 }
+            customer: { ...this.form, cep: this.cep, consent: void 0 },
+            tracking: { consent: adsConsent(), ...pixelCookies() }
           })
         });
         const data = await response.json().catch(() => ({}));
@@ -472,6 +511,22 @@
         if (!/(^|\.)mercadopago\.com\.br$/.test(host)) {
           this.message = "Endereço de pagamento inválido. Fale com o atendimento.";
           return;
+        }
+        if (data.order && data.totals) {
+          const f = this.form;
+          saveLastOrder({
+            id: data.order,
+            createdAt: (/* @__PURE__ */ new Date()).toISOString(),
+            items: this.lines.map((l) => {
+              var _a2, _b2, _c2, _d2;
+              return { id: l.id, name: (_b2 = (_a2 = CATALOG[l.id]) == null ? void 0 : _a2.name) != null ? _b2 : l.id, qty: l.qty, price: (_d2 = (_c2 = CATALOG[l.id]) == null ? void 0 : _c2.price) != null ? _d2 : 0 };
+            }),
+            subtotal: data.totals.subtotal,
+            shipping: data.totals.shipping,
+            total: data.totals.total,
+            customer: { name: (_e = f.name) != null ? _e : "", phone: (_f = f.phone) != null ? _f : "" },
+            address: `${f.street}, ${f.number}${f.complement ? ` - ${f.complement}` : ""} - ${f.district} - CEP ${formatCep(this.cep)}`
+          });
         }
         window.location.assign(data.url);
       } catch {

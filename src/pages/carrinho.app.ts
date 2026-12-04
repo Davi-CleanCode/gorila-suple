@@ -6,6 +6,8 @@
 import { CATALOG, FREE_SHIPPING_FROM, MAX_QUANTITY, normalizeCep, shippingFor, subtotalOf } from '../../api/_catalog.mjs';
 import { CART_EVENT, addToCart, readCart, setQuantity, type CartLine } from '../shared/cart';
 import { cents, formatBRL } from '../shared/money';
+import { saveLastOrder } from '../shared/order';
+import { adsConsent, pixelCookies, track } from '../shared/track';
 
 const ROOT_ID = 'cart-root';
 const CHECKOUT_ENDPOINT = '/api/checkout';
@@ -360,6 +362,11 @@ class CheckoutPage {
     }
     this.busy = true;
     this.render();
+    const subtotal = subtotalOf(this.lines);
+    track({
+      name: 'InitiateCheckout',
+      params: { content_ids: this.lines.map((l) => l.id), content_type: 'product', num_items: this.lines.reduce((n, l) => n + l.qty, 0), currency: 'BRL', value: subtotal / 100 },
+    });
     try {
       const response = await fetch(CHECKOUT_ENDPOINT, {
         method: 'POST',
@@ -367,9 +374,16 @@ class CheckoutPage {
         body: JSON.stringify({
           items: this.lines,
           customer: { ...this.form, cep: this.cep, consent: undefined },
+          tracking: { consent: adsConsent(), ...pixelCookies() },
         }),
       });
-      const data = (await response.json().catch(() => ({}))) as { url?: string; error?: string; fields?: string[] };
+      const data = (await response.json().catch(() => ({}))) as {
+        url?: string;
+        error?: string;
+        fields?: string[];
+        order?: string;
+        totals?: { subtotal: number; shipping: number; total: number };
+      };
       if (!response.ok || !data.url) {
         if (data.fields?.length) this.fieldErrors = new Set(data.fields);
         this.message = ERROR_MESSAGES[data.error ?? ''] ?? 'Não foi possível abrir o pagamento. Confira os dados e tente de novo.';
@@ -379,6 +393,19 @@ class CheckoutPage {
       if (!/(^|\.)mercadopago\.com\.br$/.test(host)) {
         this.message = 'Endereço de pagamento inválido. Fale com o atendimento.';
         return;
+      }
+      if (data.order && data.totals) {
+        const f = this.form;
+        saveLastOrder({
+          id: data.order,
+          createdAt: new Date().toISOString(),
+          items: this.lines.map((l) => ({ id: l.id, name: CATALOG[l.id]?.name ?? l.id, qty: l.qty, price: CATALOG[l.id]?.price ?? 0 })),
+          subtotal: data.totals.subtotal,
+          shipping: data.totals.shipping,
+          total: data.totals.total,
+          customer: { name: f.name ?? '', phone: f.phone ?? '' },
+          address: `${f.street}, ${f.number}${f.complement ? ` - ${f.complement}` : ''} - ${f.district} - CEP ${formatCep(this.cep)}`,
+        });
       }
       window.location.assign(data.url);
     } catch {

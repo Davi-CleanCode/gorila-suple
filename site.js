@@ -11,21 +11,21 @@
   function prefersReducedMotion() {
     return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   }
-  function pageWidth(track) {
-    const firstCard = track.firstElementChild;
-    if (!(firstCard instanceof HTMLElement)) return track.clientWidth;
-    const gap = parseFloat(getComputedStyle(track).columnGap) || 0;
+  function pageWidth(track2) {
+    const firstCard = track2.firstElementChild;
+    if (!(firstCard instanceof HTMLElement)) return track2.clientWidth;
+    const gap = parseFloat(getComputedStyle(track2).columnGap) || 0;
     const step = firstCard.offsetWidth + gap;
-    const cardsPerPage = Math.max(1, Math.floor((track.clientWidth + gap) / step));
+    const cardsPerPage = Math.max(1, Math.floor((track2.clientWidth + gap) / step));
     return cardsPerPage * step;
   }
-  function scrollPage(track, direction) {
-    track.scrollBy({ left: direction * pageWidth(track), behavior: prefersReducedMotion() ? "auto" : "smooth" });
+  function scrollPage(track2, direction) {
+    track2.scrollBy({ left: direction * pageWidth(track2), behavior: prefersReducedMotion() ? "auto" : "smooth" });
   }
   function syncCarousel(carousel) {
-    const track = carousel.querySelector(TRACK);
-    if (!track) return;
-    const { scrollLeft, scrollWidth, clientWidth } = track;
+    const track2 = carousel.querySelector(TRACK);
+    if (!track2) return;
+    const { scrollLeft, scrollWidth, clientWidth } = track2;
     const scrollable = scrollWidth - clientWidth > EDGE_TOLERANCE_PX;
     carousel.setAttribute("data-scrollable", String(scrollable));
     const prev = carousel.querySelector(PREV);
@@ -56,9 +56,9 @@
     var _a;
     if (!(event.target instanceof Element)) return;
     const button = event.target.closest(`${PREV},${NEXT}`);
-    const track = (_a = button == null ? void 0 : button.closest(CAROUSEL)) == null ? void 0 : _a.querySelector(TRACK);
-    if (!button || !track) return;
-    scrollPage(track, button.matches(PREV) ? -1 : 1);
+    const track2 = (_a = button == null ? void 0 : button.closest(CAROUSEL)) == null ? void 0 : _a.querySelector(TRACK);
+    if (!button || !track2) return;
+    scrollPage(track2, button.matches(PREV) ? -1 : 1);
   }
   function initCarousels() {
     const scheduleSync = onNextFrame(syncAll);
@@ -232,6 +232,12 @@
     return [...merged].map(([id, qty]) => ({ id, qty }));
   }
 
+  // src/shared/track.ts
+  var TRACK_EVENT = "ff:track";
+  function track(detail) {
+    window.dispatchEvent(new CustomEvent(TRACK_EVENT, { detail }));
+  }
+
   // src/shared/cart.ts
   var STORAGE_KEY = "ff-cart-v1";
   var CART_EVENT = "ff:cart";
@@ -257,6 +263,7 @@
     const lines = readCart();
     const existing = lines.find((line) => line.id === id);
     const next = existing ? lines.map((line) => line.id === id ? { id, qty: Math.min(MAX_QUANTITY, line.qty + qty) } : line) : [...lines, { id, qty }];
+    track({ name: "AddToCart", params: { content_ids: [id], content_type: "product", currency: "BRL", value: CATALOG2[id].price * qty / 100 } });
     return writeCart(next);
   }
   function cartCount(lines = readCart()) {
@@ -378,16 +385,16 @@
   function visibleItems(ring) {
     return Array.from(ring.querySelectorAll(ITEM)).filter((item) => !item.hidden);
   }
-  function render(state) {
-    const { ring, items, step, radius } = state;
+  function render(state2) {
+    const { ring, items, step, radius } = state2;
     const n = items.length;
-    ring.style.transform = `translateZ(${-radius}px) rotateY(${-state.index * step}deg)`;
+    ring.style.transform = `translateZ(${-radius}px) rotateY(${-state2.index * step}deg)`;
     items.forEach((item, i) => {
-      let delta = state.loop ? ((i - state.index) * step % 360 + 540) % 360 - 180 : (i - state.index) * step;
+      let delta = state2.loop ? ((i - state2.index) * step % 360 + 540) % 360 - 180 : (i - state2.index) * step;
       if (n === 1) delta = 0;
       const isFront = Math.abs(delta) < step / 2;
       item.classList.toggle(FRONT_CLASS, isFront);
-      if (state.scrollSection && step > 0) {
+      if (state2.scrollSection && step > 0) {
         const steps = delta / step;
         const fade = steps > 0 ? 1 - Math.max(0, steps - 0.15) / 1.1 : 1 - Math.max(0, -steps - 0.6) / 1.4;
         item.style.opacity = String(Math.max(0, Math.min(1, fade)));
@@ -400,94 +407,94 @@
       });
       item.setAttribute("aria-hidden", String(!isFront));
     });
-    const count = state.root.querySelector(COUNT2);
-    const shown = Math.round(state.index);
+    const count = state2.root.querySelector(COUNT2);
+    const shown = Math.round(state2.index);
     if (count) count.textContent = n ? `${(shown % n + n) % n + 1} / ${n}` : "0 / 0";
   }
-  function layout(state, resetIndex) {
-    const { root, ring } = state;
+  function layout(state2, resetIndex) {
+    const { root, ring } = state2;
     const width = cardWidth(root);
     const items = visibleItems(ring);
     const n = items.length;
-    state.items = items;
+    state2.items = items;
     const maxStep = root.clientWidth < 560 ? 40 : 34;
-    state.loop = !state.scrollSection && n > 1 && 360 / n <= maxStep;
-    state.step = n > 1 ? Math.min(360 / n, maxStep) : 0;
-    if (resetIndex) state.index = 0;
+    state2.loop = !state2.scrollSection && n > 1 && 360 / n <= maxStep;
+    state2.step = n > 1 ? Math.min(360 / n, maxStep) : 0;
+    if (resetIndex) state2.index = 0;
     ring.querySelectorAll(ITEM).forEach((item) => {
       item.style.width = `${width}px`;
       item.style.transform = "";
     });
     const gap = 24;
-    state.radius = n <= 1 ? 0 : (width / 2 + gap / 2) / Math.tan(state.step * Math.PI / 360);
+    state2.radius = n <= 1 ? 0 : (width / 2 + gap / 2) / Math.tan(state2.step * Math.PI / 360);
     let height = 0;
     items.forEach((item, i) => {
       height = Math.max(height, item.offsetHeight);
-      item.style.transform = `rotateY(${i * state.step}deg) translateZ(${state.radius}px)`;
+      item.style.transform = `rotateY(${i * state2.step}deg) translateZ(${state2.radius}px)`;
     });
     ring.style.width = `${width}px`;
     ring.style.height = `${height}px`;
     root.style.setProperty("--cyl-h", `${height}px`);
-    if (state.scrollSection) {
-      state.scrollSection.style.setProperty("--n", String(Math.max(1, n)));
+    if (state2.scrollSection) {
+      state2.scrollSection.style.setProperty("--n", String(Math.max(1, n)));
       const header = document.querySelector("header");
-      state.scrollSection.style.setProperty("--hd-h", `${header ? header.offsetHeight : 0}px`);
-      syncWithScroll(state);
+      state2.scrollSection.style.setProperty("--hd-h", `${header ? header.offsetHeight : 0}px`);
+      syncWithScroll(state2);
     }
-    render(state);
+    render(state2);
   }
   function scrollRange(section) {
     return Math.max(1, section.offsetHeight - window.innerHeight);
   }
-  function syncWithScroll(state) {
-    const section = state.scrollSection;
+  function syncWithScroll(state2) {
+    const section = state2.scrollSection;
     if (!section) return;
-    const n = state.items.length;
+    const n = state2.items.length;
     const progress = Math.min(1, Math.max(0, -section.getBoundingClientRect().top / scrollRange(section)));
-    state.index = n > 1 ? progress * (n - 1) : 0;
+    state2.index = n > 1 ? progress * (n - 1) : 0;
   }
-  function scrollToIndex(state, target) {
-    const section = state.scrollSection;
-    const n = state.items.length;
+  function scrollToIndex(state2, target) {
+    const section = state2.scrollSection;
+    const n = state2.items.length;
     if (!section || n < 2) return;
     const index = Math.max(0, Math.min(n - 1, target));
     const top = section.getBoundingClientRect().top + window.scrollY + index / (n - 1) * scrollRange(section);
     window.scrollTo({ top, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   }
-  function go(state, delta) {
-    const n = state.items.length;
+  function go(state2, delta) {
+    const n = state2.items.length;
     if (n < 2) return;
-    if (state.scrollSection) {
-      scrollToIndex(state, Math.round(state.index) + delta);
+    if (state2.scrollSection) {
+      scrollToIndex(state2, Math.round(state2.index) + delta);
       return;
     }
-    state.index = state.loop ? state.index + delta : Math.max(0, Math.min(n - 1, state.index + delta));
-    render(state);
+    state2.index = state2.loop ? state2.index + delta : Math.max(0, Math.min(n - 1, state2.index + delta));
+    render(state2);
   }
-  function stopAutoplay(state) {
-    state.userTouched = true;
-    if (state.timer !== void 0) window.clearInterval(state.timer);
-    state.timer = void 0;
+  function stopAutoplay(state2) {
+    state2.userTouched = true;
+    if (state2.timer !== void 0) window.clearInterval(state2.timer);
+    state2.timer = void 0;
   }
-  function startAutoplay(state) {
-    if (state.scrollSection) return;
+  function startAutoplay(state2) {
+    if (state2.scrollSection) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    state.timer = window.setInterval(() => {
-      if (state.userTouched || document.visibilityState !== "visible") return;
-      const atEnd = !state.loop && state.index >= state.items.length - 1;
+    state2.timer = window.setInterval(() => {
+      if (state2.userTouched || document.visibilityState !== "visible") return;
+      const atEnd = !state2.loop && state2.index >= state2.items.length - 1;
       if (atEnd) {
-        state.index = 0;
-        render(state);
-      } else go(state, 1);
+        state2.index = 0;
+        render(state2);
+      } else go(state2, 1);
     }, AUTOPLAY_MS);
   }
-  function bindDrag(state) {
-    const { root } = state;
+  function bindDrag(state2) {
+    const { root } = state2;
     let startX = 0;
     let dragging = false;
     let moved = false;
     root.addEventListener("pointerdown", (event) => {
-      if (state.scrollSection) return;
+      if (state2.scrollSection) return;
       if (event.target.closest(`${PREV2},${NEXT2}`)) return;
       dragging = true;
       moved = false;
@@ -497,8 +504,8 @@
       if (!dragging) return;
       const dx = event.clientX - startX;
       if (Math.abs(dx) >= DRAG_STEP_PX) {
-        stopAutoplay(state);
-        go(state, dx < 0 ? 1 : -1);
+        stopAutoplay(state2);
+        go(state2, dx < 0 ? 1 : -1);
         startX = event.clientX;
         moved = true;
       }
@@ -521,21 +528,21 @@
         const item = event.target.closest(ITEM);
         if (!item || item.classList.contains(FRONT_CLASS)) return;
         event.preventDefault();
-        stopAutoplay(state);
-        const i = state.items.indexOf(item);
+        stopAutoplay(state2);
+        const i = state2.items.indexOf(item);
         if (i < 0) return;
-        const n = state.items.length;
-        if (state.scrollSection) {
-          scrollToIndex(state, i);
+        const n = state2.items.length;
+        if (state2.scrollSection) {
+          scrollToIndex(state2, i);
           return;
         }
-        const current = (state.index % n + n) % n;
+        const current = (state2.index % n + n) % n;
         let delta = i - current;
-        if (state.loop) {
+        if (state2.loop) {
           if (delta > n / 2) delta -= n;
           if (delta < -n / 2) delta += n;
         }
-        go(state, delta);
+        go(state2, delta);
       },
       true
     );
@@ -547,34 +554,34 @@
     root.classList.add(ON_CLASS);
     const scrollSection = root.closest("[data-cylinder-scroll]");
     if (scrollSection) scrollSection.classList.add("cyl-scroll-on");
-    const state = { root, ring, index: 0, radius: 0, step: 0, items: [], timer: void 0, userTouched: false, loop: true, scrollSection };
-    layout(state, true);
+    const state2 = { root, ring, index: 0, radius: 0, step: 0, items: [], timer: void 0, userTouched: false, loop: true, scrollSection };
+    layout(state2, true);
     (_a = root.querySelector(PREV2)) == null ? void 0 : _a.addEventListener("click", () => {
-      stopAutoplay(state);
-      go(state, -1);
+      stopAutoplay(state2);
+      go(state2, -1);
     });
     (_b = root.querySelector(NEXT2)) == null ? void 0 : _b.addEventListener("click", () => {
-      stopAutoplay(state);
-      go(state, 1);
+      stopAutoplay(state2);
+      go(state2, 1);
     });
     root.addEventListener("keydown", (event) => {
       if (event.key === "ArrowLeft") {
-        stopAutoplay(state);
-        go(state, -1);
+        stopAutoplay(state2);
+        go(state2, -1);
       } else if (event.key === "ArrowRight") {
-        stopAutoplay(state);
-        go(state, 1);
+        stopAutoplay(state2);
+        go(state2, 1);
       }
     });
-    root.addEventListener("mouseenter", () => stopAutoplay(state));
-    bindDrag(state);
-    new MutationObserver(() => layout(state, true)).observe(ring, { attributes: true, attributeFilter: ["hidden"], subtree: true });
+    root.addEventListener("mouseenter", () => stopAutoplay(state2));
+    bindDrag(state2);
+    new MutationObserver(() => layout(state2, true)).observe(ring, { attributes: true, attributeFilter: ["hidden"], subtree: true });
     let resizeFrame = 0;
     window.addEventListener("resize", () => {
       cancelAnimationFrame(resizeFrame);
-      resizeFrame = requestAnimationFrame(() => layout(state, false));
+      resizeFrame = requestAnimationFrame(() => layout(state2, false));
     });
-    (_c = document.fonts) == null ? void 0 : _c.ready.then(() => layout(state, false));
+    (_c = document.fonts) == null ? void 0 : _c.ready.then(() => layout(state2, false));
     if (scrollSection) {
       let scrollFrame = 0;
       window.addEventListener(
@@ -582,14 +589,14 @@
         () => {
           cancelAnimationFrame(scrollFrame);
           scrollFrame = requestAnimationFrame(() => {
-            syncWithScroll(state);
-            render(state);
+            syncWithScroll(state2);
+            render(state2);
           });
         },
         { passive: true }
       );
     }
-    startAutoplay(state);
+    startAutoplay(state2);
   }
   function initCylinders() {
     document.querySelectorAll(ROOT).forEach(initOne);
@@ -645,6 +652,72 @@
       const link = event.target.closest(OPEN_NAV_LINK_SELECTOR);
       if (link) closeMenu(link);
     });
+  }
+
+  // src/site/pixel.ts
+  var PIXEL_ID = "4424416794447577";
+  var PIXEL_SRC = "https://connect.facebook.net/en_US/fbevents.js";
+  var PIXEL_HOST = "connect.facebook.net";
+  var state = "waiting";
+  var pending = [];
+  function allowPixelScripts() {
+    const tt = window.trustedTypes;
+    if (!tt) return true;
+    try {
+      tt.createPolicy("default", {
+        createScriptURL: (url) => {
+          const parsed = new URL(url, window.location.href);
+          if (parsed.protocol === "https:" && parsed.hostname === PIXEL_HOST) return parsed.href;
+          throw new TypeError("script bloqueado");
+        }
+      });
+      return true;
+    } catch {
+      return false;
+    }
+  }
+  function loadPixel() {
+    if (window.fbq || !allowPixelScripts()) return;
+    const queue = [];
+    const fbq = ((...args) => {
+      if (fbq.callMethod) fbq.callMethod(...args);
+      else queue.push(args);
+    });
+    fbq.queue = queue;
+    fbq.push = fbq;
+    fbq.loaded = true;
+    fbq.version = "2.0";
+    window.fbq = fbq;
+    window._fbq = fbq;
+    const script = document.createElement("script");
+    script.async = true;
+    script.src = PIXEL_SRC;
+    document.head.append(script);
+    fbq("init", PIXEL_ID);
+    fbq("track", "PageView");
+  }
+  function send(detail) {
+    var _a, _b;
+    (_b = window.fbq) == null ? void 0 : _b.call(window, "track", detail.name, (_a = detail.params) != null ? _a : {}, detail.eventID ? { eventID: detail.eventID } : void 0);
+  }
+  function decide(analytics) {
+    if (analytics) {
+      state = "on";
+      loadPixel();
+      pending.splice(0).forEach(send);
+    } else {
+      state = "off";
+      pending.length = 0;
+    }
+  }
+  function initPixel() {
+    window.addEventListener(TRACK_EVENT, (event) => {
+      if (state === "on") send(event.detail);
+      else if (state === "waiting") pending.push(event.detail);
+    });
+    document.addEventListener("gorila:consent", (event) => decide(event.detail.analytics));
+    const current = window.gorilaConsent;
+    if (current) decide(current.analytics);
   }
 
   // src/site/reveal.ts
@@ -724,4 +797,5 @@
   initCylinders();
   initFlipCards();
   initConsent();
+  initPixel();
 })();
