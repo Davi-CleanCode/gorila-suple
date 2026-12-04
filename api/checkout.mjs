@@ -8,6 +8,7 @@
  *   MP_ACCESS_TOKEN  Access Token do Mercado Pago (TEST-... para testes, APP_USR-... em produção)
  *   SITE_URL         Endereço público do site, ex.: https://gorila-suple.vercel.app
  *   ORIGEM_CEP       CEP de onde o motoboy sai (frete por distância)
+ *   ORIGEM_COORDS    opcional: "lat,lng" do ponto de saída, se a API de CEP não tiver coordenadas
  *
  * O navegador nunca define preço, frete ou total: só envia ids e quantidades.
  */

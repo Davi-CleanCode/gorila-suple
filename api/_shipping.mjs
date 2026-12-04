@@ -2,9 +2,11 @@
 /**
  * Frete por distância (só no servidor).
  * 1. Consulta o CEP na BrasilAPI (gratuita, sem chave): endereço + latitude/longitude.
- * 2. Mede a distância entre o CEP de saída (variável ORIGEM_CEP) e o cliente.
- * 3. Preço = taxa base + valor por km (motoboy), com mínimo e máximo.
- * Se a API não trouxer coordenadas, cai na tabela por região de api/_catalog.mjs.
+ *    Se a BrasilAPI não tiver coordenadas, busca a rua no OpenStreetMap (Nominatim).
+ * 2. Mede a distância entre o ponto de saída e o cliente.
+ *    Ponto de saída: ORIGEM_COORDS ("lat,lng") ou, se não houver, o CEP de ORIGEM_CEP.
+ * 3. Preço = taxa base + valor por km (motoboy), com mínimo e sem teto.
+ * Sem coordenadas, cai na tabela por faixa de CEP de api/_catalog.mjs.
  */
 import { FREE_SHIPPING_FROM, normalizeCep, shippingFor } from './_catalog.mjs';
 
@@ -13,11 +15,23 @@ export const MOTOBOY_RATE = Object.freeze({
   base: 700, // saída
   perKm: 140, // por km rodado
   min: 990, // R$ 9,90
-  max: 3490, // R$ 34,90
+  max: Number.POSITIVE_INFINITY, // sem teto
   roadFactor: 1.35, // a rua é mais longa que a linha reta
 });
 
 const LOOKUP_TIMEOUT_MS = 4000;
+
+/** Cidades atendidas (comparadas sem acento e em minúsculas). */
+export const DELIVERY_CITIES = Object.freeze([
+  'sao paulo',
+  'itaquaquecetuba',
+  'aruja',
+  'poa',
+  'ferraz de vasconcelos',
+  'suzano',
+  'mogi das cruzes',
+  'guarulhos',
+]);
 
 /**
  * @typedef {{ cep: string, street: string, district: string, city: string, state: string,
@@ -73,8 +87,51 @@ export async function lookupCep(cep) {
       /* sem endereço */
     }
   }
+  if (value && (value.lat == null || value.lng == null) && value.city) {
+    const point = await geocode(value);
+    if (point) Object.assign(value, point);
+  }
   cache.set(cep, { at: Date.now(), value });
   return value;
+}
+
+/**
+ * Coordenadas da rua (ou do bairro) pelo Nominatim, do OpenStreetMap.
+ * @param {CepInfo} info
+ * @returns {Promise<{ lat: number, lng: number } | null>}
+ */
+async function geocode(info) {
+  const attempts = [
+    info.street && { street: info.street, city: info.city },
+    info.district && { q: `${info.district}, ${info.city}` },
+  ].filter(Boolean);
+  for (const params of /** @type {Record<string, string>[]} */ (attempts)) {
+    try {
+      const qs = new URLSearchParams({ ...params, state: 'SP', country: 'Brasil', format: 'json', limit: '1' });
+      if (params.q) qs.delete('state');
+      const res = await fetch(`https://nominatim.openstreetmap.org/search?${qs}`, {
+        signal: AbortSignal.timeout(LOOKUP_TIMEOUT_MS),
+        headers: { 'User-Agent': 'FinalFormSuplementos/1.0 (frete; gorila-suple.vercel.app)', 'Accept-Language': 'pt-BR' },
+      });
+      if (!res.ok) continue;
+      const list = /** @type {any[]} */ (await res.json());
+      const lat = num(list?.[0]?.lat);
+      const lng = num(list?.[0]?.lon);
+      if (lat != null && lng != null) return { lat, lng };
+    } catch {
+      /* tenta a próxima forma */
+    }
+  }
+  return null;
+}
+
+/** Ponto de saída do motoboy. @returns {Promise<{ lat: number, lng: number } | null>} */
+async function originPoint() {
+  const [lat, lng] = String(process.env.ORIGEM_COORDS ?? '').split(',').map((v) => num(v.trim()));
+  if (lat != null && lng != null) return { lat, lng };
+  const originCep = normalizeCep(process.env.ORIGEM_CEP ?? '');
+  const info = originCep ? await lookupCep(originCep) : null;
+  return info?.lat != null && info.lng != null ? { lat: info.lat, lng: info.lng } : null;
 }
 
 /** @param {number} lat1 @param {number} lng1 @param {number} lat2 @param {number} lng2 */
@@ -101,7 +158,7 @@ const normalize = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase(
  */
 
 /**
- * Calcula o frete para o CEP. Retorna null se o CEP não existir ou estiver fora da cidade de São Paulo.
+ * Calcula o frete para o CEP. Retorna null se o CEP não existir ou estiver fora da área de entrega.
  * @param {string} rawCep
  * @param {number} subtotal centavos
  * @returns {Promise<ShippingQuote | null>}
@@ -109,18 +166,17 @@ const normalize = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase(
 export async function quoteShipping(rawCep, subtotal) {
   const cep = normalizeCep(rawCep);
   if (!cep) return null;
-  const zone = shippingFor(cep, subtotal); // também garante faixa de CEP da capital
+  const zone = shippingFor(cep, subtotal); // também garante a faixa de CEP da área atendida
   const dest = await lookupCep(cep);
 
-  if (dest && (dest.state !== 'SP' || normalize(dest.city) !== 'sao paulo')) return null;
+  if (dest && (dest.state !== 'SP' || !DELIVERY_CITIES.includes(normalize(dest.city)))) return null;
   if (!dest && !zone) return null;
 
   const address = { street: dest?.street ?? '', district: dest?.district ?? '', city: dest?.city || 'São Paulo' };
   const free = subtotal >= FREE_SHIPPING_FROM;
 
-  const originCep = normalizeCep(process.env.ORIGEM_CEP ?? '');
-  const origin = originCep ? await lookupCep(originCep) : null;
-  if (dest?.lat != null && dest.lng != null && origin?.lat != null && origin.lng != null) {
+  const origin = await originPoint();
+  if (dest?.lat != null && dest.lng != null && origin) {
     const km = haversineKm(origin.lat, origin.lng, dest.lat, dest.lng) * MOTOBOY_RATE.roadFactor;
     const raw = MOTOBOY_RATE.base + MOTOBOY_RATE.perKm * km;
     const basePrice = Math.min(MOTOBOY_RATE.max, Math.max(MOTOBOY_RATE.min, roundPrice(raw)));
@@ -128,7 +184,7 @@ export async function quoteShipping(rawCep, subtotal) {
       price: free ? 0 : basePrice,
       basePrice,
       free,
-      region: `${dest.district || 'São Paulo'} · ${km.toFixed(1).replace('.', ',')} km`,
+      region: `${[dest.district, normalize(dest.city) === 'sao paulo' ? '' : dest.city].filter(Boolean).join(', ') || dest.city} · ${km.toFixed(1).replace('.', ',')} km`,
       km: Math.round(km * 10) / 10,
       method: 'distancia',
       address,
@@ -137,5 +193,5 @@ export async function quoteShipping(rawCep, subtotal) {
 
   if (!zone) return null;
   const basePrice = zone.free ? (shippingFor(cep, 0)?.price ?? 0) : zone.price;
-  return { price: free ? 0 : basePrice, basePrice, free, region: dest?.district || zone.region, km: null, method: 'regiao', address };
+  return { price: free ? 0 : basePrice, basePrice, free, region: dest?.district ? (normalize(dest.city) === 'sao paulo' ? dest.district : `${dest.district}, ${dest.city}`) : zone.region, km: null, method: 'regiao', address };
 }

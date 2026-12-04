@@ -31,13 +31,20 @@
   var MAX_CART_LINES = 15;
   var FREE_SHIPPING_FROM = 2e4;
   var SHIPPING_ZONES = Object.freeze([
-    { from: 1e3, to: 1599, region: "Centro", price: 1200 },
-    { from: 1600, to: 1999, region: "Centro expandido", price: 1500 },
-    { from: 2e3, to: 2999, region: "Zona Norte", price: 1800 },
-    { from: 3e3, to: 3999, region: "Zona Leste", price: 1800 },
-    { from: 4e3, to: 4999, region: "Zona Sul", price: 1800 },
-    { from: 5e3, to: 5899, region: "Zona Oeste", price: 1800 },
-    { from: 8e3, to: 8499, region: "Zona Leste (extremo)", price: 2500 }
+    { from: 1e3, to: 1599, region: "Centro", price: 7090 },
+    { from: 1600, to: 1999, region: "Centro expandido", price: 8190 },
+    { from: 2e3, to: 2999, region: "Zona Norte", price: 6690 },
+    { from: 3e3, to: 3999, region: "Zona Leste", price: 5590 },
+    { from: 4e3, to: 4999, region: "Zona Sul", price: 8990 },
+    { from: 5e3, to: 5899, region: "Zona Oeste", price: 8190 },
+    { from: 8e3, to: 8499, region: "Zona Leste (extremo)", price: 3490 },
+    { from: 7e3, to: 7399, region: "Guarulhos", price: 4790 },
+    { from: 7400, to: 7499, region: "Arujá", price: 2090 },
+    { from: 8500, to: 8549, region: "Ferraz de Vasconcelos", price: 2690 },
+    { from: 8550, to: 8569, region: "Poá", price: 2290 },
+    { from: 8570, to: 8599, region: "Itaquaquecetuba", price: 1490 },
+    { from: 8600, to: 8699, region: "Suzano", price: 2490 },
+    { from: 8700, to: 8899, region: "Mogi das Cruzes", price: 3690 }
   ]);
   function normalizeCep(cep) {
     const digits = String(cep != null ? cep : "").replace(/\D/g, "");
@@ -176,7 +183,7 @@
   };
   var ERROR_MESSAGES = {
     checkout_not_configured: "O pagamento online está sendo configurado. Fale com o atendimento para finalizar o pedido.",
-    outside_delivery_area: "Por enquanto entregamos só na cidade de São Paulo. Confira o CEP.",
+    outside_delivery_area: "Por enquanto entregamos só na cidade de São Paulo e no Alto Tietê. Confira o CEP.",
     empty_cart: "Seu carrinho está vazio.",
     payment_provider_unreachable: "Não conseguimos falar com o Mercado Pago agora. Tente de novo em instantes.",
     payment_provider_error: "O Mercado Pago recusou a criação do pagamento. Tente de novo ou fale com o atendimento."
@@ -337,7 +344,7 @@
       let shippingLine;
       if (!cepDigits) shippingLine = h("span", { class: "co-meta" }, "Digite o CEP para calcular o frete.");
       else if (this.quoteState.status === "loading") shippingLine = h("span", { class: "co-meta" }, "Calculando o frete…");
-      else if (!ship) shippingLine = h("span", { class: "co-error" }, "Por enquanto entregamos só na cidade de São Paulo.");
+      else if (!ship) shippingLine = h("span", { class: "co-error" }, "Por enquanto entregamos só na cidade de São Paulo e no Alto Tietê.");
       else shippingLine = h("span", { class: "co-meta" }, `Motoboy · ${ship.region}`);
       const total = subtotal + ((_a = ship == null ? void 0 : ship.price) != null ? _a : 0);
       return h(

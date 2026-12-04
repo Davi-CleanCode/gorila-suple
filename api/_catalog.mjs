@@ -36,18 +36,25 @@ export const MAX_CART_LINES = 15;
 export const FREE_SHIPPING_FROM = 20000;
 
 /**
- * Frete por motoboy na cidade de São Paulo, por faixa de CEP (5 primeiros dígitos).
- * Valores iniciais: ajuste conforme o custo real do motoboy saindo do seu endereço.
- * @type {readonly { from: number, to: number, region: string, price: number }[]}
+ * Frete de reserva por faixa de CEP (5 primeiros dígitos), usado quando não há coordenadas.
+ * Valores calculados com a mesma tarifa por km, saindo de Itaquaquecetuba.
+ * A área de entrega é a cidade de São Paulo e o Alto Tietê (lista em api/_shipping.mjs).
  */
 export const SHIPPING_ZONES = Object.freeze([
-  { from: 1000, to: 1599, region: 'Centro', price: 1200 },
-  { from: 1600, to: 1999, region: 'Centro expandido', price: 1500 },
-  { from: 2000, to: 2999, region: 'Zona Norte', price: 1800 },
-  { from: 3000, to: 3999, region: 'Zona Leste', price: 1800 },
-  { from: 4000, to: 4999, region: 'Zona Sul', price: 1800 },
-  { from: 5000, to: 5899, region: 'Zona Oeste', price: 1800 },
-  { from: 8000, to: 8499, region: 'Zona Leste (extremo)', price: 2500 },
+  { from: 1000, to: 1599, region: 'Centro', price: 7090 },
+  { from: 1600, to: 1999, region: 'Centro expandido', price: 8190 },
+  { from: 2000, to: 2999, region: 'Zona Norte', price: 6690 },
+  { from: 3000, to: 3999, region: 'Zona Leste', price: 5590 },
+  { from: 4000, to: 4999, region: 'Zona Sul', price: 8990 },
+  { from: 5000, to: 5899, region: 'Zona Oeste', price: 8190 },
+  { from: 8000, to: 8499, region: 'Zona Leste (extremo)', price: 3490 },
+  { from: 7000, to: 7399, region: 'Guarulhos', price: 4790 },
+  { from: 7400, to: 7499, region: 'Arujá', price: 2090 },
+  { from: 8500, to: 8549, region: 'Ferraz de Vasconcelos', price: 2690 },
+  { from: 8550, to: 8569, region: 'Poá', price: 2290 },
+  { from: 8570, to: 8599, region: 'Itaquaquecetuba', price: 1490 },
+  { from: 8600, to: 8699, region: 'Suzano', price: 2490 },
+  { from: 8700, to: 8899, region: 'Mogi das Cruzes', price: 3690 },
 ]);
 
 /** @param {string} cep */

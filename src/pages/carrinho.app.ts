@@ -84,7 +84,7 @@ const FIELD_LABELS: Record<string, string> = {
 
 const ERROR_MESSAGES: Record<string, string> = {
   checkout_not_configured: 'O pagamento online está sendo configurado. Fale com o atendimento para finalizar o pedido.',
-  outside_delivery_area: 'Por enquanto entregamos só na cidade de São Paulo. Confira o CEP.',
+  outside_delivery_area: 'Por enquanto entregamos só na cidade de São Paulo e no Alto Tietê. Confira o CEP.',
   empty_cart: 'Seu carrinho está vazio.',
   payment_provider_unreachable: 'Não conseguimos falar com o Mercado Pago agora. Tente de novo em instantes.',
   payment_provider_error: 'O Mercado Pago recusou a criação do pagamento. Tente de novo ou fale com o atendimento.',
@@ -252,7 +252,7 @@ class CheckoutPage {
     let shippingLine: Child;
     if (!cepDigits) shippingLine = h('span', { class: 'co-meta' }, 'Digite o CEP para calcular o frete.');
     else if (this.quoteState.status === 'loading') shippingLine = h('span', { class: 'co-meta' }, 'Calculando o frete…');
-    else if (!ship) shippingLine = h('span', { class: 'co-error' }, 'Por enquanto entregamos só na cidade de São Paulo.');
+    else if (!ship) shippingLine = h('span', { class: 'co-error' }, 'Por enquanto entregamos só na cidade de São Paulo e no Alto Tietê.');
     else shippingLine = h('span', { class: 'co-meta' }, `Motoboy · ${ship.region}`);
 
     const total = subtotal + (ship?.price ?? 0);
