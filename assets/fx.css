@@ -50,66 +50,6 @@ html.hdr-float header{margin:10px auto 0!important;width:min(1240px,calc(100% - 
 html.hdr-float .hd-navwrap{max-height:0;opacity:0}
 html.hdr-float .hd-top{padding-top:10px;padding-bottom:10px}
 
-/* ---------- Pote girando, fundo indo do vinho ao creme, cards com linhas ---------- */
-.fx-spin{--p:0;--light:clamp(0, (var(--p) - .38) * 4, 1);position:relative;height:320vh;background:#120407}
-.fx-spin-sticky{position:sticky;top:0;height:100vh;overflow:hidden;display:grid;grid-template-rows:auto 1fr;isolation:isolate}
-.fx-spin-sticky:before{content:"";position:absolute;inset:0;z-index:-2;background:#F1EADC;opacity:var(--light)}
-.fx-spin-light{position:absolute;left:50%;top:55%;width:min(900px,110vw);aspect-ratio:1;translate:-50% -50%;z-index:-1;pointer-events:none;
-  background:radial-gradient(closest-side,rgba(211,3,16,.5),transparent 70%);opacity:calc(1 - var(--light) * .7);scale:calc(.7 + var(--p) * .6)}
-.fx-spin-head{padding-top:clamp(96px,14vh,150px);text-align:center;color:rgb(calc(239 - var(--light) * 210) calc(230 - var(--light) * 209) calc(216 - var(--light) * 198))}
-.fx-spin-head .t-display{margin:0 auto}
-.fx-spin-head .lede{margin:14px auto 0;color:inherit;opacity:.75}
-.fx-spin-stage{z-index:1;position:absolute;left:50%;top:58%;width:min(360px,58vw);translate:-50% -50%;perspective:1100px}
-.fx-spin-pot{width:100%;height:auto;display:block;filter:drop-shadow(0 40px 50px rgba(0,0,0,calc(.6 - var(--light) * .35)));
-  transform:rotateY(calc((var(--p) - .5) * 64deg)) rotateZ(calc((var(--p) - .5) * -14deg)) rotateX(calc((var(--p) - .5) * 10deg)) scale(calc(.8 + var(--p) * .28))}
-.fx-lines{position:absolute;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
-.fx-line{fill:none;stroke:#C8101E;stroke-width:1.6;stroke-dasharray:1;vector-effect:non-scaling-stroke;opacity:.85}
-.fx-line.l1{stroke-dashoffset:calc(1 - clamp(0, (var(--p) - .45) * 6, 1))}
-.fx-line.l2{stroke-dashoffset:calc(1 - clamp(0, (var(--p) - .52) * 6, 1))}
-.fx-line.l3{stroke-dashoffset:calc(1 - clamp(0, (var(--p) - .59) * 6, 1))}
-.fx-line.l4{stroke-dashoffset:calc(1 - clamp(0, (var(--p) - .66) * 6, 1))}
-.fx-notes{list-style:none;margin:0;padding:0}
-.fx-note{position:absolute;width:min(250px,24vw);padding:18px;border-radius:18px;background:#FFFDF9;color:#1D1512;box-shadow:0 24px 50px -20px rgba(42,10,16,.45),inset 0 0 0 1px rgba(29,21,18,.08);display:grid;gap:4px;z-index:1;
-  --on:0;opacity:var(--on);transform:translateY(calc((1 - var(--on)) * 24px)) scale(calc(.94 + var(--on) * .06))}
-.fx-note svg{color:#C8101E;margin-bottom:6px}
-.fx-note strong{font:italic 800 22px/1.05 var(--display);text-transform:uppercase}
-.fx-note span{font-size:14px;color:#6A5A4E;line-height:1.45}
-.fx-note.n1{left:6%;top:33%;--on:clamp(0, (var(--p) - .5) * 7, 1)}
-.fx-note.n2{right:6%;top:33%;--on:clamp(0, (var(--p) - .57) * 7, 1)}
-.fx-note.n3{left:6%;top:68%;--on:clamp(0, (var(--p) - .64) * 7, 1)}
-.fx-note.n4{right:6%;top:68%;--on:clamp(0, (var(--p) - .71) * 7, 1)}
-@media (max-width:860px){
-  .fx-spin{height:260vh}
-  .fx-spin-head{padding-top:150px}
-  .fx-spin-head .lede{font-size:15px}
-  .fx-spin-stage{top:56%;width:min(190px,44vw)}
-  .fx-lines{display:none}
-  .fx-notes{position:absolute;left:12px;right:12px;bottom:16px;display:grid;grid-template-columns:1fr 1fr;gap:8px}
-  .fx-note{position:static;width:auto;padding:12px;border-radius:14px}
-  .fx-note strong{font-size:17px}.fx-note span{font-size:12px}.fx-note svg{width:18px;height:18px;margin-bottom:2px}
-}
-
-/* ---------- Bento com números que contam ---------- */
-.fx-bento-sec{background:#F1EADC;color:#1D1512}
-.fx-bento-sec .t-display{color:#1D1512}
-.fx-bento{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:minmax(200px,auto);gap:14px}
-.fx-b{--mx:50%;--my:50%;position:relative;overflow:hidden;border-radius:22px;padding:26px;background:#1B070B;color:#EFE6D8;display:flex;flex-direction:column;justify-content:flex-end;gap:8px;isolation:isolate;
-  box-shadow:inset 0 0 0 1px rgba(239,230,216,.08)}
-.fx-b:before{content:"";position:absolute;inset:0;z-index:-1;opacity:0;transition:opacity .3s;background:radial-gradient(360px circle at var(--mx) var(--my),rgba(255,80,70,.28),transparent 60%)}
-.fx-b:hover:before{opacity:1}
-.fx-b--big{grid-column:span 2;grid-row:span 2;background:radial-gradient(80% 70% at 80% 10%,#4A0D16 0%,#1B070B 70%)}
-.fx-b--red{background:#C8101E;color:#fff}
-.fx-b--cream{background:#FFFDF9;color:#1D1512;box-shadow:inset 0 0 0 1px rgba(29,21,18,.1)}
-.fx-b--cream:before{background:radial-gradient(360px circle at var(--mx) var(--my),rgba(200,16,30,.12),transparent 60%)}
-.fx-b--wide{grid-column:span 1}
-.fx-b-label{margin-bottom:auto;padding-bottom:16px;font-size:13px;font-weight:700;opacity:.7}
-.fx-b strong{font:italic 800 clamp(48px,5.2vw,80px)/.9 var(--display);letter-spacing:-.01em;font-variant-numeric:tabular-nums}
-.fx-b--big strong{font-size:clamp(72px,9vw,150px);white-space:nowrap}
-.fx-b p{margin:0;font-size:15px;line-height:1.5;opacity:.85;max-width:38ch}
-.fx-b a{color:inherit;font-weight:700}
-@media (max-width:960px){.fx-bento{grid-template-columns:1fr 1fr}.fx-b--big{grid-row:span 1}.fx-b--wide{grid-column:span 2}}
-@media (max-width:560px){.fx-bento{grid-template-columns:1fr}.fx-b--big,.fx-b--wide{grid-column:auto}.fx-bento{grid-auto-rows:minmax(170px,auto)}}
-
 /* ---------- Perguntas ---------- */
 .fx-faq-grid{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:clamp(32px,6vw,96px);align-items:start}
 .fx-faq .lede{color:#6A5A4E}
@@ -127,26 +67,9 @@ html.hdr-float .hd-top{padding-top:10px;padding-bottom:10px}
 @keyframes fx-open{from{opacity:0;translate:0 -6px}}
 @media (max-width:860px){.fx-faq-grid{grid-template-columns:1fr}.fx-q p{padding-right:0}}
 
-/* ---------- Chamada final ---------- */
-.fx-final{--p:0;position:relative;overflow:hidden;background:#C8101E;color:#fff;padding:clamp(72px,9vw,128px) 0}
-.fx-final:before{content:"";position:absolute;inset:0;background:radial-gradient(60% 80% at 85% 50%,rgba(255,255,255,.18),transparent 60%);pointer-events:none}
-.fx-final-grid{position:relative;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,.7fr);gap:32px;align-items:center}
-.fx-final-h{font-size:clamp(52px,7vw,108px);max-width:13ch;color:#fff}
-.fx-final .cta{background:#120407}
-.fx-final .cta:hover{background:#2A0A10}
-.fx-final .cta--ghost{background:transparent;color:#fff;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.55)}
-.fx-final-pot img{width:100%;max-width:340px;height:auto;display:block;margin:0 auto;filter:drop-shadow(0 30px 40px rgba(60,0,6,.55));
-  transform:rotateY(calc((var(--p) - .5) * 70deg)) rotate(calc((var(--p) - .5) * 24deg)) translateY(calc((.5 - var(--p)) * 60px))}
-.fx-final-pot{perspective:900px}
-@media (max-width:760px){.fx-final-grid{grid-template-columns:1fr}.fx-final-pot img{max-width:220px}}
-
 /* ---------- Sem movimento ---------- */
 @media (prefers-reduced-motion:reduce){
-  .fx-hero{--p:0!important}.fx-final{--p:.5!important}
-  .fx-spin{height:auto;--p:1!important}
-  .fx-spin-sticky{position:relative;height:auto;min-height:100vh;padding-bottom:48px}
+  .fx-hero{--p:0!important}
   .fx-s,.fx-hero-glow,.fx-dot{animation:none}
   header,.hd-navwrap{transition:none}
 }
-html.nojs .fx-spin{height:auto;--p:1}
-html.nojs .fx-spin-sticky{position:relative;height:auto;min-height:100vh}
