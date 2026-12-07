@@ -8,6 +8,7 @@ import { initFlipCards } from './flip';
 import { initMobileMenu } from './menu';
 import { initPixel } from './pixel';
 import { initLivePrices } from './live-prices';
+import { initScrollFx } from './scrollfx';
 import { initScrollReveal, initStaggerReveal } from './reveal';
 
 function markJavaScriptEnabled(): void {
@@ -28,3 +29,4 @@ initFlipCards();
 initConsent();
 initPixel();
 initLivePrices();
+initScrollFx();

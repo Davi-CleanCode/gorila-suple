@@ -32,10 +32,10 @@
     const next = carousel.querySelector(NEXT);
     if (prev) prev.disabled = scrollLeft <= EDGE_TOLERANCE_PX;
     if (next) next.disabled = scrollLeft + clientWidth >= scrollWidth - EDGE_TOLERANCE_PX;
-    const progress = carousel.querySelector(PROGRESS);
-    if (progress && scrollWidth > 0 && clientWidth > 0) {
-      progress.style.setProperty("--carousel-size", String(clientWidth / scrollWidth));
-      progress.style.setProperty("--carousel-offset", String(scrollLeft / clientWidth));
+    const progress2 = carousel.querySelector(PROGRESS);
+    if (progress2 && scrollWidth > 0 && clientWidth > 0) {
+      progress2.style.setProperty("--carousel-size", String(clientWidth / scrollWidth));
+      progress2.style.setProperty("--carousel-offset", String(scrollLeft / clientWidth));
     }
   }
   function syncAll() {
@@ -495,8 +495,8 @@
     const section = state2.scrollSection;
     if (!section) return;
     const n = state2.items.length;
-    const progress = Math.min(1, Math.max(0, -section.getBoundingClientRect().top / scrollRange(section)));
-    state2.index = n > 1 ? progress * (n - 1) : 0;
+    const progress2 = Math.min(1, Math.max(0, -section.getBoundingClientRect().top / scrollRange(section)));
+    state2.index = n > 1 ? progress2 * (n - 1) : 0;
   }
   function scrollToIndex(state2, target) {
     const section = state2.scrollSection;
@@ -949,6 +949,93 @@
     }, true);
   }
 
+  // src/site/scrollfx.ts
+  var reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
+  function progress(section) {
+    const rect = section.getBoundingClientRect();
+    const vh = window.innerHeight;
+    switch (section.dataset.scrub) {
+      case "hero":
+        return -rect.top / Math.max(1, rect.height * 0.9);
+      case "pin":
+        return -rect.top / Math.max(1, rect.height - vh);
+      default:
+        return (vh - rect.top) / Math.max(1, vh + rect.height);
+    }
+  }
+  function initScrub() {
+    const sections = Array.from(document.querySelectorAll("[data-scrub]"));
+    const header = document.documentElement;
+    let frame = 0;
+    const update2 = () => {
+      frame = 0;
+      header.classList.toggle("hdr-float", window.scrollY > 140);
+      if (reduce.matches) return;
+      for (const section of sections) {
+        const rect = section.getBoundingClientRect();
+        if (rect.bottom < -200 || rect.top > window.innerHeight + 200) continue;
+        const p = Math.min(1, Math.max(0, progress(section)));
+        section.style.setProperty("--p", p.toFixed(4));
+      }
+    };
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(update2);
+    };
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule);
+    update2();
+  }
+  function format(value, decimals) {
+    return value.toLocaleString("pt-BR", { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+  }
+  function initCounters() {
+    const nodes = Array.from(document.querySelectorAll("[data-count-to]"));
+    if (!nodes.length || reduce.matches || !("IntersectionObserver" in window)) return;
+    const run = (el2) => {
+      var _a, _b, _c, _d, _e;
+      const from = Number((_a = el2.dataset.countFrom) != null ? _a : 0);
+      const to = Number((_b = el2.dataset.countTo) != null ? _b : 0);
+      const decimals = Number((_c = el2.dataset.countDecimals) != null ? _c : 0);
+      const prefix = (_d = el2.dataset.countPrefix) != null ? _d : "";
+      const suffix = (_e = el2.dataset.countSuffix) != null ? _e : "";
+      const start = performance.now();
+      const duration = 1400;
+      const step = (now) => {
+        const t = Math.min(1, (now - start) / duration);
+        const eased = 1 - Math.pow(1 - t, 3);
+        el2.textContent = `${prefix}${format(from + (to - from) * eased, decimals)}${suffix}`;
+        if (t < 1) requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+    };
+    const io = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (!entry.isIntersecting) return;
+          io.unobserve(entry.target);
+          run(entry.target);
+        });
+      },
+      { threshold: 0.6 }
+    );
+    nodes.forEach((el2) => io.observe(el2));
+  }
+  function initGlow() {
+    document.querySelectorAll("[data-glow]").forEach((card) => {
+      card.addEventListener("pointermove", (event) => {
+        const rect = card.getBoundingClientRect();
+        card.style.setProperty("--mx", `${event.clientX - rect.left}px`);
+        card.style.setProperty("--my", `${event.clientY - rect.top}px`);
+      });
+    });
+  }
+  function initScrollFx() {
+    if (!document.querySelector("[data-scrub], [data-count-to], [data-glow]")) return;
+    initScrub();
+    initCounters();
+    initGlow();
+  }
+
   // src/site/reveal.ts
   var REVEAL_SELECTOR = ".rv,.rvs,.rvx";
   var PENDING_SELECTOR = ".rv:not(.on),.rvs:not(.on),.rvx:not(.on)";
@@ -1028,4 +1115,5 @@
   initConsent();
   initPixel();
   initLivePrices();
+  initScrollFx();
 })();
