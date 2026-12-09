@@ -13,9 +13,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@1,600;1,700;1,800&amp;family=Gloock&amp;family=Inter+Tight:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/carousel.css">
-<link rel="stylesheet" href="assets/layout.css?v=6">
-<link rel="stylesheet" href="assets/home.css?v=10">
-<link rel="stylesheet" href="assets/fx.css?v=3">
+<link rel="stylesheet" href="assets/layout.css?v=8">
+<link rel="stylesheet" href="assets/home.css?v=12">
+<link rel="stylesheet" href="assets/fx.css?v=4">
 <style>
 body{margin:0;background:#F6F1E8}
 a{color:inherit;text-decoration:none}
@@ -56,7 +56,7 @@ img{max-width:100%}
 <div class="hd-top">
 <a href="index.html" aria-label="Final Form, início" style="display: flex; align-items: center"><span style="display: flex; align-items: center; gap: 10px"><img src="assets/logo-emblem.png" alt="" width="56" height="44" style="height: 44px; width: auto; display: block"><img class="wm" src="assets/logo-wordmark.png" alt="Final Form" width="188" height="20" style="height: 20px; width: auto; display: block"></span></a>
 <form class="hd-search" data-search="1" role="search" action="index.html" method="get"><input type="search" name="q" placeholder="Busque por whey, creatina, pré-treino..." aria-label="Buscar produtos" autocomplete="off" maxlength="60"><button type="submit" aria-label="Buscar"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button></form>
-<a class="hd-link" href="#sac"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h11v10H3z"/><path d="M14 9h4l3 3v4h-7"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/></svg><span><strong>Rastreio</strong><u>Acompanhe seu pedido</u></span></a>
+<a class="hd-link" href="conta.html"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg><span><strong>Minha conta</strong><u>Pedidos e endereço</u></span></a>
 <a class="hd-link hd-link--extra" href="#sac"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="3" y="14" width="4" height="6" rx="1.5"/><rect x="17" y="14" width="4" height="6" rx="1.5"/><path d="M19 20a4 4 0 0 1-4 2h-2"/></svg><span><strong>Atendimento</strong><u>Todos os dias, 7h às 22h</u></span></a>
 <div style="display: flex; gap: 10px; align-items: center; margin-left: auto">
 <button class="btn mbtn" data-menu="1" aria-label="Abrir menu" aria-expanded="false" style="display: none; width: 44px; height: 44px; border-radius: 22px; border: 1px solid rgba(241,234,220,.25); background: transparent; color: #F1EADC; align-items: center; justify-content: center; cursor: pointer"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
@@ -110,7 +110,7 @@ img{max-width:100%}
 <div class="wrap">
 <div class="sec-head" data-reveal="left"><h2 id="destaque-t" class="t-display t-m slash">Destaque da semana</h2></div>
 <div class="feature">
-<div class="stage" data-reveal="scale"><span class="stage-tag">Destaque</span>[Foto do produto]</div>
+<div class="stage" data-reveal="scale"><span class="stage-tag">Destaque</span><img class="stage-img" data-product-image="pre" alt="Pré-treino Évora XT 300g, Darkness" width="420" height="520" hidden><span class="stage-empty" data-product-image-empty="pre">Final Form</span></div>
 <div data-reveal>
 <p class="f-brand">Pré-treino da Darkness</p>
 <h3 class="t-display t-l">Évora XT<br>300g</h3>
@@ -122,17 +122,55 @@ img{max-width:100%}
 </div>
 </section>
 
-<section class="sec sec--cream" aria-labelledby="cat-t">
-<div class="wrap">
-<div class="sec-head" data-reveal="left"><div><h2 id="cat-t" class="t-display t-m slash">Compre por categoria</h2></div></div>
-<div class="cats2" data-reveal="stagger">
-<a class="cat" href="#produtos-pre-treino" data-reveal-item><span class="cat-ring"><svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg></span><span class="cat-name">Pré-treino</span></a>
-<a class="cat" href="#produtos-proteina" data-reveal-item><span class="cat-ring"><svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 10h14l-1.5 10h-11z"/><path d="M8 10V6a4 4 0 0 1 8 0v4"/></svg></span><span class="cat-name">Proteína</span></a>
-<a class="cat" href="#produtos-creatina" data-reveal-item><span class="cat-ring"><svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3"/><path d="M7.5 15h9"/></svg></span><span class="cat-name">Creatina</span></a>
-<a class="cat" href="#produtos-barras" data-reveal-item><span class="cat-ring"><svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="8" rx="2"/><path d="M7 8v8M17 8v8"/></svg></span><span class="cat-name">Barras de proteína</span></a>
-<a class="cat" href="kits.html" data-reveal-item><span class="cat-ring"><svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7l9-4 9 4-9 4z"/><path d="M3 7v10l9 4 9-4V7"/><path d="M12 11v10"/></svg></span><span class="cat-name">Kits</span></a>
+<section id="produtos" class="sec sec--paper" data-cylinder-scroll aria-labelledby="prod-t" style="scroll-margin-top: 150px">
+<div class="cyl-sticky"><div class="wrap">
+<div class="sec-head" data-reveal="left"><div><h2 id="prod-t" class="t-display t-m slash">Todos os produtos</h2><p class="lede" data-catalog-count>5 produtos</p></div></div>
+<div class="chips2" role="group" aria-label="Filtrar por categoria">
+<button type="button" class="chip" data-filter="todos" aria-pressed="true">Todos</button>
+<button type="button" class="chip" data-filter="pre-treino" aria-pressed="false">Pré-treino</button>
+<button type="button" class="chip" data-filter="proteina" aria-pressed="false">Proteínas</button>
+<button type="button" class="chip" data-filter="creatina" aria-pressed="false">Creatina</button>
+<button type="button" class="chip" data-filter="barras" aria-pressed="false">Barras</button>
+</div>
+<div class="cyl" data-cylinder data-reveal="scale" tabindex="0" role="region" aria-roledescription="carrossel 3D" aria-label="Produtos. Use as setas para girar.">
+<div class="cyl-stage">
+<div class="grid4 cyl-ring" data-catalog data-cylinder-ring>
+<article class="pc" data-cat="pre-treino" data-product="pre">
+<span class="pc-img" aria-hidden="true">[Foto do produto]</span>
+<div class="pc-body"><span class="pc-brand">Darkness</span><h3 class="pc-name">Pré-treino Évora XT 300g</h3><span class="pc-desc">Energia e foco com o dobro de cafeína.</span>
+<div class="pc-foot"><span class="pc-price" data-price="pre">R$ 99,90</span><button type="button" class="cta cta--sm" data-add-to-cart="pre" aria-label="Comprar Pré-treino Évora XT 300g">Comprar</button></div></div>
+</article>
+<article class="pc" data-cat="pre-treino" data-product="bope">
+<span class="pc-img" aria-hidden="true"><img class="pc-photo" src="assets/produtos/bope-black-skull-300g.webp" alt="" width="300" height="300" loading="lazy"></span>
+<div class="pc-body"><span class="pc-brand">Black Skull</span><h3 class="pc-name">Pré-treino B.O.P.E 300g</h3><span class="pc-desc">Energia e foco para o treino do dia a dia.</span>
+<div class="pc-foot"><span class="pc-price" data-price="bope">R$ 50,00</span><button type="button" class="cta cta--sm" data-add-to-cart="bope" aria-label="Comprar Pré-treino B.O.P.E 300g">Comprar</button></div></div>
+</article>
+<article class="pc" data-cat="proteina" data-product="whey">
+<span class="pc-img" aria-hidden="true"><img class="pc-photo" src="assets/produtos/whey-synthesize-907g.webp" alt="" width="300" height="300" loading="lazy"></span>
+<div class="pc-body"><span class="pc-brand">Synthesize</span><h3 class="pc-name">Whey 100% Concentrado 907g</h3><span class="pc-desc">21 g de proteína por dose para a recuperação.</span>
+<div class="pc-foot"><span class="pc-price" data-price="whey">R$ 129,90</span><button type="button" class="cta cta--sm" data-add-to-cart="whey" aria-label="Comprar Whey 100% Concentrado 907g">Comprar</button></div></div>
+</article>
+<article class="pc" data-cat="creatina" data-product="cre">
+<a class="pc-img" href="produto.html" tabindex="-1" aria-hidden="true"><img class="pc-photo" src="assets/produtos/creatina-hardcore-300g.webp" alt="" width="300" height="300" loading="lazy"></a>
+<div class="pc-body"><span class="pc-brand">Integralmédica</span><h3 class="pc-name"><a href="produto.html">Creatina Hardcore 300g</a></h3><span class="pc-desc">Creatina monohidratada pura.</span>
+<div class="pc-foot"><span class="pc-price" data-price="cre">R$ 60,00</span><button type="button" class="cta cta--sm" data-add-to-cart="cre" aria-label="Comprar Creatina Hardcore 300g">Comprar</button></div></div>
+</article>
+<article class="pc" data-cat="barras" data-product="crisp">
+<span class="pc-img" aria-hidden="true"><img class="pc-photo" src="assets/produtos/protein-crisp-bar.webp" alt="" width="300" height="300" loading="lazy"></span>
+<div class="pc-body"><span class="pc-brand">Integralmédica</span><h3 class="pc-name">Protein Crisp Bar 45g</h3><span class="pc-desc">Lanche proteico para levar na bolsa.</span>
+<div class="pc-foot"><span class="pc-price" data-price="crisp">R$ 9,90</span><button type="button" class="cta cta--sm" data-add-to-cart="crisp" aria-label="Comprar Protein Crisp Bar 45g">Comprar</button></div></div>
+</article>
 </div>
 </div>
+<div class="cyl-nav">
+<button type="button" class="cyl-btn" data-cyl-prev aria-label="Produto anterior"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
+<span class="cyl-count" data-cyl-count aria-live="polite">1 / 5</span>
+<button type="button" class="cyl-btn" data-cyl-next aria-label="Próximo produto"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
+</div>
+<p class="cyl-hint">Role a página para ver os próximos produtos.</p>
+</div>
+<p class="empty" data-catalog-empty hidden>Nenhum produto com esse nome. Tente outra palavra ou <a href="#sac">fale com o atendimento</a>.</p>
+</div></div>
 </section>
 
 <section id="kits" class="sec" aria-labelledby="kits-t">
@@ -200,57 +238,6 @@ img{max-width:100%}
 </div>
 </section>
 
-<section id="produtos" class="sec sec--paper" data-cylinder-scroll aria-labelledby="prod-t" style="scroll-margin-top: 150px">
-<div class="cyl-sticky"><div class="wrap">
-<div class="sec-head" data-reveal="left"><div><h2 id="prod-t" class="t-display t-m slash">Todos os produtos</h2><p class="lede" data-catalog-count>5 produtos</p></div></div>
-<div class="chips2" role="group" aria-label="Filtrar por categoria">
-<button type="button" class="chip" data-filter="todos" aria-pressed="true">Todos</button>
-<button type="button" class="chip" data-filter="pre-treino" aria-pressed="false">Pré-treino</button>
-<button type="button" class="chip" data-filter="proteina" aria-pressed="false">Proteínas</button>
-<button type="button" class="chip" data-filter="creatina" aria-pressed="false">Creatina</button>
-<button type="button" class="chip" data-filter="barras" aria-pressed="false">Barras</button>
-</div>
-<div class="cyl" data-cylinder data-reveal="scale" tabindex="0" role="region" aria-roledescription="carrossel 3D" aria-label="Produtos. Use as setas para girar.">
-<div class="cyl-stage">
-<div class="grid4 cyl-ring" data-catalog data-cylinder-ring>
-<article class="pc" data-cat="pre-treino" data-product="pre">
-<span class="pc-img" aria-hidden="true">[Foto do produto]</span>
-<div class="pc-body"><span class="pc-brand">Darkness</span><h3 class="pc-name">Pré-treino Évora XT 300g</h3><span class="pc-desc">Energia e foco com o dobro de cafeína.</span>
-<div class="pc-foot"><span class="pc-price" data-price="pre">R$ 99,90</span><button type="button" class="cta cta--sm" data-add-to-cart="pre" aria-label="Comprar Pré-treino Évora XT 300g">Comprar</button></div></div>
-</article>
-<article class="pc" data-cat="pre-treino" data-product="bope">
-<span class="pc-img" aria-hidden="true"><img class="pc-photo" src="assets/produtos/bope-black-skull-300g.webp" alt="" width="300" height="300" loading="lazy"></span>
-<div class="pc-body"><span class="pc-brand">Black Skull</span><h3 class="pc-name">Pré-treino B.O.P.E 300g</h3><span class="pc-desc">Energia e foco para o treino do dia a dia.</span>
-<div class="pc-foot"><span class="pc-price" data-price="bope">R$ 50,00</span><button type="button" class="cta cta--sm" data-add-to-cart="bope" aria-label="Comprar Pré-treino B.O.P.E 300g">Comprar</button></div></div>
-</article>
-<article class="pc" data-cat="proteina" data-product="whey">
-<span class="pc-img" aria-hidden="true"><img class="pc-photo" src="assets/produtos/whey-synthesize-907g.webp" alt="" width="300" height="300" loading="lazy"></span>
-<div class="pc-body"><span class="pc-brand">Synthesize</span><h3 class="pc-name">Whey 100% Concentrado 907g</h3><span class="pc-desc">21 g de proteína por dose para a recuperação.</span>
-<div class="pc-foot"><span class="pc-price" data-price="whey">R$ 129,90</span><button type="button" class="cta cta--sm" data-add-to-cart="whey" aria-label="Comprar Whey 100% Concentrado 907g">Comprar</button></div></div>
-</article>
-<article class="pc" data-cat="creatina" data-product="cre">
-<a class="pc-img" href="produto.html" tabindex="-1" aria-hidden="true"><img class="pc-photo" src="assets/produtos/creatina-hardcore-300g.webp" alt="" width="300" height="300" loading="lazy"></a>
-<div class="pc-body"><span class="pc-brand">Integralmédica</span><h3 class="pc-name"><a href="produto.html">Creatina Hardcore 300g</a></h3><span class="pc-desc">Creatina monohidratada pura.</span>
-<div class="pc-foot"><span class="pc-price" data-price="cre">R$ 60,00</span><button type="button" class="cta cta--sm" data-add-to-cart="cre" aria-label="Comprar Creatina Hardcore 300g">Comprar</button></div></div>
-</article>
-<article class="pc" data-cat="barras" data-product="crisp">
-<span class="pc-img" aria-hidden="true"><img class="pc-photo" src="assets/produtos/protein-crisp-bar.webp" alt="" width="300" height="300" loading="lazy"></span>
-<div class="pc-body"><span class="pc-brand">Integralmédica</span><h3 class="pc-name">Protein Crisp Bar 45g</h3><span class="pc-desc">Lanche proteico para levar na bolsa.</span>
-<div class="pc-foot"><span class="pc-price" data-price="crisp">R$ 9,90</span><button type="button" class="cta cta--sm" data-add-to-cart="crisp" aria-label="Comprar Protein Crisp Bar 45g">Comprar</button></div></div>
-</article>
-</div>
-</div>
-<div class="cyl-nav">
-<button type="button" class="cyl-btn" data-cyl-prev aria-label="Produto anterior"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
-<span class="cyl-count" data-cyl-count aria-live="polite">1 / 5</span>
-<button type="button" class="cyl-btn" data-cyl-next aria-label="Próximo produto"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
-</div>
-<p class="cyl-hint">Role a página para ver os próximos produtos.</p>
-</div>
-<p class="empty" data-catalog-empty hidden>Nenhum produto com esse nome. Tente outra palavra ou <a href="#sac">fale com o atendimento</a>.</p>
-</div></div>
-</section>
-
 <section class="band band--plain" aria-labelledby="treino-t">
 <div class="wrap sec">
 <div style="max-width: 640px" data-reveal="left">
@@ -265,21 +252,10 @@ img{max-width:100%}
 <div class="wrap split split--rev">
 <div data-reveal>
 <h2 id="linha-t" class="t-display t-l">Linha própria Final Form</h2>
-<p class="lede">Creatina, whey, ômega 3, multivitamínico e magnésio com a nossa marca. Fórmula enxuta e rótulo transparente: só o que tem motivo para estar no pote. Chega em breve, e quem entrar na lista compra antes da abertura.</p>
-<a class="cta cta--ghost" href="#sac" style="margin-top: 32px">Quero acesso antecipado</a>
+<p class="lede">Creatina, whey, ômega 3, multivitamínico e magnésio com a nossa marca. Fórmula enxuta e rótulo transparente: só o que tem motivo para estar no pote. Chega em breve, e quem está na Final Form Community compra antes da abertura.</p>
+<div class="ff-community-card" id="community"><strong>Final Form Community</strong><span>Acesso antecipado à linha própria, cupons e promoções relâmpago, direto no WhatsApp. Só a loja posta, sem spam.</span><a class="ff-wa-btn" href="https://chat.whatsapp.com/G61d4XzN63wAC1IecRwwFD" target="_blank" rel="noopener"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.1l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.8-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.4.8 3.2.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3Z"/></svg>Entrar no grupo</a></div>
 </div>
 <div class="pic" data-reveal="scale"><img src="assets/linha.jpg" alt="Potes de ômega 3, multivitamínico e magnésio Final Form" loading="lazy"></div>
-</div>
-</section>
-
-<section id="sobre" class="sec sec--surface" aria-labelledby="sobre-t">
-<div class="wrap split">
-<div class="pic" data-reveal="scale"><img src="assets/socios.jpg" alt="Davi Viana e André Viana na academia" loading="lazy"></div>
-<div data-reveal>
-<h2 id="sobre-t" class="t-display t-m slash">Sobre nós</h2>
-<p class="t-display t-s" style="margin-top: 28px; font-weight: 700; text-transform: none; line-height: 1.1">“A gente não vende o que não usaria no próprio treino.”</p>
-<p class="lede">Todo produto passa por três filtros antes de chegar à prateleira: procedência comprovada, regularização na ANVISA e rastreabilidade de lote e validade. O resultado é um catálogo enxuto, com kits combinados por objetivo e nada que esteja ali só para encher vitrine.</p>
-</div>
 </div>
 </section>
 
@@ -294,14 +270,6 @@ img{max-width:100%}
 <details class="fx-q" data-reveal-item><summary>Quais as formas de pagamento?<span class="fx-q-ico" aria-hidden="true"></span></summary><p>Pix ou cartão de crédito em até 12x, pelo Mercado Pago. O pagamento é feito no ambiente seguro do Mercado Pago.</p></details>
 <details class="fx-q" data-reveal-item><summary>Posso desistir da compra?<span class="fx-q-ico" aria-hidden="true"></span></summary><p>Pode. Em compras pela internet você tem 7 dias depois de receber para desistir. Fale com a gente no WhatsApp para combinar a devolução.</p></details>
 </div>
-</div>
-</section>
-
-<section class="ff-community" aria-labelledby="community-t">
-<div class="wrap ff-community-in" data-reveal="up">
-<div><h2 id="community-t" class="t-display t-m">Final Form Community</h2>
-<p>Cupons, promoções relâmpago e reposição de estoque em primeira mão, direto no WhatsApp. Só a loja posta, sem spam.</p></div>
-<a class="ff-wa-btn" href="https://chat.whatsapp.com/G61d4XzN63wAC1IecRwwFD" target="_blank" rel="noopener"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.1l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.8-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.4.8 3.2.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3Z"/></svg>Entrar no grupo</a>
 </div>
 </section>
 
@@ -320,7 +288,7 @@ img{max-width:100%}
 <footer style="background: #42121A; color: #CDBFAE; font-size: 14px">
 <div style="max-width: 1240px; margin: 0 auto; padding: 48px clamp(20px,4vw,48px) 32px; display: flex; flex-wrap: wrap; gap: 32px; justify-content: space-between">
 <div style="flex: 1 1 260px"><img src="assets/logo-full.png" alt="Final Form Suplementos" width="172" height="120" style="height: 120px; width: auto; display: block"><p style="margin: 10px 0 0; line-height: 1.5">Curadoria de suplementos. Itaquaquecetuba/SP, com entrega na capital e no Alto Tietê.</p></div>
-<div style="flex: 1 1 160px; display: flex; flex-direction: column; gap: 8px"><span style="color: #F1EADC; font-weight: 700">Loja</span><a href="#produtos">Todos os produtos</a><a href="kits.html">Kits</a><a href="treinos.html">Treinos</a></div>
+<div style="flex: 1 1 160px; display: flex; flex-direction: column; gap: 8px"><span style="color: #F1EADC; font-weight: 700">Loja</span><a href="#produtos" data-drawer aria-haspopup="dialog">Todos os produtos</a><a href="kits.html">Kits</a><a href="treinos.html">Treinos</a></div>
 <div style="flex: 1 1 160px; display: flex; flex-direction: column; gap: 8px"><span style="color: #F1EADC; font-weight: 700">Ajuda</span><a href="#sac">SAC</a><a href="termos.html#trocas">Entrega e trocas</a><a href="privacidade.html">Privacidade e cookies</a><a href="termos.html">Termos de uso</a><a href="#cookies" data-cookie-prefs="1">Preferências de cookies</a></div>
 <div style="flex: 1 1 200px; display: flex; flex-direction: column; gap: 8px"><span style="color: #F1EADC; font-weight: 700">Pagamento</span><span>Pix e cartão</span><span>SAC: WhatsApp (11) 91482-8157</span><span>finalform.suple@gmail.com</span><span>[RAZÃO SOCIAL] · CNPJ [CNPJ]</span></div>
 </div>

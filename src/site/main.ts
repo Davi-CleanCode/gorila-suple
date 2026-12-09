@@ -9,6 +9,8 @@ import { initMobileMenu } from './menu';
 import { initPixel } from './pixel';
 import { initLivePrices } from './live-prices';
 import { initScrollFx } from './scrollfx';
+import { initDrawer } from './drawer';
+import { captureLoginRedirect } from '../shared/account';
 import { initScrollReveal, initStaggerReveal } from './reveal';
 
 function markJavaScriptEnabled(): void {
@@ -26,7 +28,9 @@ initCatalogFilter();
 initCartButtons();
 initCylinders();
 initFlipCards();
+captureLoginRedirect();
 initConsent();
 initPixel();
 initLivePrices();
 initScrollFx();
+initDrawer();

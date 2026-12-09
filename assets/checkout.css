@@ -95,3 +95,31 @@
 .po-community strong{font-family:var(--display);font-style:italic;font-weight:800;font-size:22px;text-transform:uppercase;color:#fff}
 .po-community span{font-size:15px;color:#CDBFB0}
 .po-community .co-link{color:#25D366;font-weight:700;margin-top:6px}
+
+/* Minha conta */
+.ac-login{max-width:560px}
+.ac-google{display:inline-flex;align-items:center;justify-content:center;gap:12px;min-height:52px;padding:0 22px;margin:8px 0 16px;border-radius:10px;border:1px solid rgba(29,21,18,.2);background:#fff;color:#1D1512;font:600 16px/1 var(--body,'Inter Tight',sans-serif);cursor:pointer;box-shadow:0 1px 2px rgba(0,0,0,.06)}
+.ac-google:hover{background:#F7F3EC}
+.ac-google:focus-visible,.co-google:focus-visible{outline:2px solid #1D1512;outline-offset:3px}
+.ac-head{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:28px}
+.ac-h1{margin:0}
+.ac-head .co-meta{margin:4px 0 0}
+.ac-out{margin-left:auto}
+.ac-avatar{width:56px;height:56px;border-radius:50%;object-fit:cover;flex:none}
+.ac-avatar--empty{display:grid;place-items:center;background:#C8101E;color:#fff;font-weight:800;font-size:22px}
+.ac-grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:clamp(24px,4vw,56px);align-items:start}
+@media (max-width:900px){.ac-grid{grid-template-columns:1fr}}
+.ac-order-list{list-style:none;margin:0 0 20px;padding:0;display:grid;gap:10px}
+.ac-order{display:grid;gap:4px;padding:16px 18px;border-radius:14px;background:#FFFDF9;box-shadow:inset 0 0 0 1px rgba(29,21,18,.1)}
+.ac-order-top{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}
+.ac-order-total{font-weight:700}
+.ac-badge{font-size:12px;font-weight:700;padding:3px 10px;border-radius:20px;background:#EEE6DA;color:#6A5A4E;white-space:nowrap}
+.ac-badge--pago{background:#FDE3E1;color:#A40D19}.ac-badge--separado{background:#FFF0D6;color:#8A4B00}
+.ac-badge--enviado{background:#E1ECFB;color:#1D4E89}.ac-badge--entregue{background:#DFF3E5;color:#1B6B36}
+.ac-shop{display:inline-flex;text-decoration:none}
+.co-account{margin:0 0 14px}
+.co-google{border:0;background:none;padding:0;color:#A40D19;font:inherit;font-weight:700;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.ac-form{margin-top:0;padding-top:0;border-top:0}
+.ac-form .co-h2{color:#fff}
+.ac-panel{position:static}
+.ac-out{background:none;border:0;cursor:pointer;font:inherit}

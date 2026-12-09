@@ -98,6 +98,14 @@ function syncCards(): boolean {
 
 function update(): void {
   if (syncCards()) refreshCatalogFilter();
+  // Fotos enviadas no painel (ex.: Destaque da semana)
+  document.querySelectorAll<HTMLImageElement>('img[data-product-image]').forEach((img) => {
+    const src = CATALOG[img.dataset.productImage ?? '']?.image;
+    if (!src) return;
+    if (img.getAttribute('src') !== src) img.src = src;
+    img.hidden = false;
+    document.querySelector<HTMLElement>(`[data-product-image-empty="${CSS.escape(img.dataset.productImage ?? '')}"]`)?.setAttribute('hidden', '');
+  });
   document.querySelectorAll<HTMLElement>('[data-price]').forEach((el) => {
     const item = CATALOG[el.dataset.price ?? ''];
     if (item) el.textContent = `${el.dataset.pricePrefix ?? ''}${brl(item.price)}`;

@@ -103,3 +103,10 @@ Pedidos, nota fiscal, estoque, embalagens, caixa e contas a pagar/receber. Dados
 - Produto novo: painel → Estoque → "Novo produto" (nome, marca, categoria, frase, preço e foto). A foto vai para o
   armazenamento `produtos` do Supabase (envio só por admin) e o card aparece na Home, igual aos outros, em até 1 minuto.
   O carrinho e o checkout aceitam o produto novo; kits continuam sendo montados no código.
+
+## Minha conta (/conta)
+- Login do cliente com Google (Supabase Auth). E-mail e senha continuam só para admins (gatilho em `auth.users`).
+- Tabela `customers` (dados de entrega, cada um vê só o seu) e `orders.customer_id`; o cliente vê os pedidos da conta
+  ou do mesmo e-mail. O carrinho preenche os campos com a conta e salva os dados ao pagar.
+- Configuração no Supabase: Authentication → Providers → Google (Client ID e segredo do Google Cloud) e
+  Authentication → URL Configuration (Site URL e Redirect URLs com /conta e /carrinho).

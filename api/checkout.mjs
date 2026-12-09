@@ -17,6 +17,7 @@ import { randomUUID } from 'node:crypto';
 import { CATALOG, isAvailable, sanitizeLines, subtotalOf, normalizeCep } from './_catalog.mjs';
 import { rateLimited } from './_guard.mjs';
 import { loadLiveCatalog } from './_live-catalog.mjs';
+import { SUPABASE_KEY, SUPABASE_URL } from './_supabase.mjs';
 import { quoteShipping } from './_shipping.mjs';
 
 const MP_PREFERENCES_URL = 'https://api.mercadopago.com/checkout/preferences';
@@ -71,6 +72,25 @@ function parseTracking(raw, req) {
     client_ip: /^[\d.:a-fA-F]{3,45}$/.test(forwarded) ? forwarded : '',
     client_ua: text(req.headers['user-agent'], 300),
   };
+}
+
+/**
+ * Conta do cliente (login Google): confere o token no Supabase e devolve o id, ou ''.
+ * @param {unknown} token
+ */
+async function accountId(token) {
+  if (typeof token !== 'string' || !/^[\w-]+\.[\w-]+\.[\w-]+$/.test(token) || token.length > 4000) return '';
+  try {
+    const r = await fetch(`${SUPABASE_URL}/auth/v1/user`, {
+      headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${token}` },
+      signal: AbortSignal.timeout(3000),
+    });
+    if (!r.ok) return '';
+    const user = /** @type {{ id?: unknown }} */ (await r.json());
+    return typeof user.id === 'string' ? user.id : '';
+  } catch {
+    return '';
+  }
 }
 
 /** @param {import('node:http').IncomingMessage} req */
@@ -189,6 +209,7 @@ export default async function handler(req, res) {
       cep,
       itens: lines.map(({ id, qty }) => `${id}:${qty}`).join(','),
       ...parseTracking(body.tracking, req),
+      cliente_id: await accountId(body.account_token),
     },
   };
 

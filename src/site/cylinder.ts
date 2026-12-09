@@ -31,7 +31,10 @@ interface CylinderState {
 }
 
 function cardWidth(root: HTMLElement): number {
-  return root.clientWidth < 560 ? 210 : 280;
+  const w = root.clientWidth;
+  if (w < 560) return Math.min(250, Math.round(w * 0.64));
+  if (w >= 1100 && window.innerHeight >= 840) return 330;
+  return 290;
 }
 
 function visibleItems(ring: HTMLElement): HTMLElement[] {

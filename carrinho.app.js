@@ -158,17 +158,121 @@
     return pending;
   }
 
+  // api/_supabase.mjs
+  var SUPABASE_URL = "https://xkrhxzvxglszswxfudun.supabase.co";
+  var SUPABASE_KEY = "sb_publishable_-U4zoNjM1hJmd83hxkJYKQ_RqQItNGF";
+
+  // src/shared/account.ts
+  var KEY = "ff-account-v1";
+  var ACCOUNT_EVENT = "ff:account";
+  function decodeJwt(token) {
+    var _a;
+    try {
+      const part = (_a = token.split(".")[1]) != null ? _a : "";
+      const json = atob(part.replace(/-/g, "+").replace(/_/g, "/"));
+      return JSON.parse(decodeURIComponent(Array.from(json, (c) => `%${c.charCodeAt(0).toString(16).padStart(2, "0")}`).join("")));
+    } catch {
+      return {};
+    }
+  }
+  function fromTokens(access, refresh, expiresIn) {
+    var _a, _b, _c, _d, _e, _f;
+    const claims = decodeJwt(access);
+    const meta = (_a = claims.user_metadata) != null ? _a : {};
+    return {
+      access_token: access,
+      refresh_token: refresh,
+      expires_at: Math.floor(Date.now() / 1e3) + expiresIn,
+      email: String((_b = claims.email) != null ? _b : ""),
+      name: String((_d = (_c = meta.full_name) != null ? _c : meta.name) != null ? _d : ""),
+      avatar: /^https:\/\/lh\d\.googleusercontent\.com\//.test(String((_e = meta.avatar_url) != null ? _e : "")) ? String(meta.avatar_url) : "",
+      id: String((_f = claims.sub) != null ? _f : "")
+    };
+  }
+  function read() {
+    var _a;
+    try {
+      const s = JSON.parse((_a = localStorage.getItem(KEY)) != null ? _a : "null");
+      return s && typeof s.access_token === "string" ? s : null;
+    } catch {
+      return null;
+    }
+  }
+  function save(s) {
+    try {
+      if (s) localStorage.setItem(KEY, JSON.stringify(s));
+      else localStorage.removeItem(KEY);
+    } catch {
+    }
+    window.dispatchEvent(new CustomEvent(ACCOUNT_EVENT));
+  }
+  function loginWithGoogle(returnPath = "/conta") {
+    const redirect = `${location.origin}${returnPath}`;
+    location.assign(`${SUPABASE_URL}/auth/v1/authorize?provider=google&redirect_to=${encodeURIComponent(redirect)}`);
+  }
+  function currentAccount() {
+    return read();
+  }
+  async function accountToken() {
+    const s = read();
+    if (!s) return null;
+    if (s.expires_at - 60 > Date.now() / 1e3) return s.access_token;
+    try {
+      const r = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=refresh_token`, {
+        method: "POST",
+        headers: { apikey: SUPABASE_KEY, "Content-Type": "application/json" },
+        body: JSON.stringify({ refresh_token: s.refresh_token })
+      });
+      if (!r.ok) throw new Error("refresh");
+      const data = await r.json();
+      const next = fromTokens(data.access_token, data.refresh_token, data.expires_in);
+      save(next);
+      return next.access_token;
+    } catch {
+      save(null);
+      return null;
+    }
+  }
+  async function rest(path, init = {}) {
+    var _a;
+    const token = await accountToken();
+    if (!token) throw new Error("login");
+    const r = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, {
+      ...init,
+      headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${token}`, "Content-Type": "application/json", ...(_a = init.headers) != null ? _a : {} }
+    });
+    if (!r.ok) throw new Error(`rest ${r.status}`);
+    const text = await r.text();
+    return text ? JSON.parse(text) : null;
+  }
+  async function loadProfile() {
+    var _a;
+    const s = read();
+    if (!s) return null;
+    const rows = await rest(`customers?id=eq.${encodeURIComponent(s.id)}&select=name,phone,cep,street,number,complement,district`);
+    return (_a = rows[0]) != null ? _a : null;
+  }
+  async function saveProfile(profile) {
+    const s = read();
+    if (!s) throw new Error("login");
+    await rest("customers?on_conflict=id", {
+      method: "POST",
+      headers: { Prefer: "resolution=merge-duplicates,return=minimal" },
+      body: JSON.stringify({ id: s.id, ...profile, updated_at: (/* @__PURE__ */ new Date()).toISOString() })
+    });
+  }
+
   // src/shared/track.ts
   var TRACK_EVENT = "ff:track";
   function track(detail) {
     window.dispatchEvent(new CustomEvent(TRACK_EVENT, { detail }));
   }
   function pixelCookies() {
-    const read = (key) => {
+    const read2 = (key) => {
       const match = document.cookie.split("; ").find((part) => part.startsWith(`${key}=`));
       return match ? decodeURIComponent(match.slice(key.length + 1)) : "";
     };
-    return { fbp: read("_fbp"), fbc: read("_fbc") };
+    return { fbp: read2("_fbp"), fbc: read2("_fbc") };
   }
   function adsConsent() {
     var _a;
@@ -298,6 +402,11 @@
     payment_provider_unreachable: "Não conseguimos falar com o Mercado Pago agora. Tente de novo em instantes.",
     payment_provider_error: "O Mercado Pago recusou a criação do pagamento. Tente de novo ou fale com o atendimento."
   };
+  function googleButton() {
+    const button = h("button", { type: "button", class: "co-google" }, "Entrar com Google");
+    button.addEventListener("click", () => loginWithGoogle("/carrinho"));
+    return button;
+  }
   var CheckoutPage = class {
     constructor(root2) {
       this.root = root2;
@@ -319,6 +428,31 @@
       });
       this.render();
       if (normalizeCep(this.cep)) void this.fetchQuote(this.cep);
+      void this.prefillFromAccount();
+    }
+    /** Cliente logado: preenche os campos vazios com os dados salvos na conta. */
+    async prefillFromAccount() {
+      const account = currentAccount();
+      if (!account) return;
+      try {
+        const profile = await loadProfile();
+        const fill = (key, value) => {
+          if (value && !this.form[key]) this.form[key] = value;
+        };
+        fill("email", account.email);
+        fill("name", (profile == null ? void 0 : profile.name) || account.name);
+        fill("phone", (profile == null ? void 0 : profile.phone) ? formatPhone(profile.phone) : "");
+        fill("street", profile == null ? void 0 : profile.street);
+        fill("number", profile == null ? void 0 : profile.number);
+        fill("complement", profile == null ? void 0 : profile.complement);
+        fill("district", profile == null ? void 0 : profile.district);
+        if ((profile == null ? void 0 : profile.cep) && !normalizeCep(this.cep)) {
+          this.cep = formatCep(profile.cep);
+          void this.fetchQuote(this.cep);
+        }
+        this.render();
+      } catch {
+      }
     }
     subtotal() {
       return subtotalOf(this.lines);
@@ -495,6 +629,7 @@
       return h("div", { class: "co-field" }, h("label", { class: "co-label", for: `co-${id}` }, label), input);
     }
     deliveryForm() {
+      var _a;
       const consent = h("input", { type: "checkbox", id: "co-consent", name: "consent", required: true, checked: this.form.consent === "1" });
       consent.addEventListener("change", () => {
         this.form.consent = consent.checked ? "1" : "";
@@ -504,6 +639,7 @@
         "form",
         { class: "co-form", novalidate: true, "aria-describedby": "co-pay-note" },
         h("h2", { class: "co-h2" }, "Dados para entrega"),
+        currentAccount() ? h("p", { class: "co-meta co-account" }, `Conectado como ${(_a = currentAccount()) == null ? void 0 : _a.email}. Seus dados ficam salvos para a próxima compra.`) : h("p", { class: "co-meta co-account" }, googleButton(), " para preencher e salvar seus dados. Ou compre sem conta."),
         this.field("name", "Nome e sobrenome", { autocomplete: "name", maxlength: "80" }),
         this.field("email", "E-mail", { type: "email", autocomplete: "email", maxlength: "120" }),
         this.field("phone", "WhatsApp com DDD", { type: "tel", autocomplete: "tel-national", inputmode: "tel", maxlength: "16" }, formatPhone),
@@ -566,7 +702,7 @@
       return true;
     }
     async pay() {
-      var _a, _b, _c, _d, _e, _f;
+      var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n;
       if (this.busy) return;
       this.message = "";
       if (!this.validate()) {
@@ -589,19 +725,33 @@
           body: JSON.stringify({
             items: this.lines,
             customer: { ...this.form, cep: this.cep, consent: void 0 },
-            tracking: { consent: adsConsent(), ...pixelCookies() }
+            tracking: { consent: adsConsent(), ...pixelCookies() },
+            account_token: (_b = await accountToken()) != null ? _b : void 0
           })
         });
         const data = await response.json().catch(() => ({}));
         if (!response.ok || !data.url) {
-          if ((_b = data.fields) == null ? void 0 : _b.length) this.fieldErrors = new Set(data.fields);
-          this.message = (_d = ERROR_MESSAGES[(_c = data.error) != null ? _c : ""]) != null ? _d : "Não foi possível abrir o pagamento. Confira os dados e tente de novo.";
+          if ((_c = data.fields) == null ? void 0 : _c.length) this.fieldErrors = new Set(data.fields);
+          this.message = (_e = ERROR_MESSAGES[(_d = data.error) != null ? _d : ""]) != null ? _e : "Não foi possível abrir o pagamento. Confira os dados e tente de novo.";
           return;
         }
         const host = new URL(data.url).hostname;
         if (!/(^|\.)mercadopago\.com\.br$/.test(host)) {
           this.message = "Endereço de pagamento inválido. Fale com o atendimento.";
           return;
+        }
+        if (currentAccount()) {
+          const f = this.form;
+          await saveProfile({
+            name: (_f = f.name) != null ? _f : "",
+            phone: ((_g = f.phone) != null ? _g : "").replace(/\D/g, ""),
+            cep: (_h = normalizeCep(this.cep)) != null ? _h : "",
+            street: (_i = f.street) != null ? _i : "",
+            number: (_j = f.number) != null ? _j : "",
+            complement: (_k = f.complement) != null ? _k : "",
+            district: (_l = f.district) != null ? _l : ""
+          }).catch(() => {
+          });
         }
         if (data.order && data.totals) {
           const f = this.form;
@@ -615,7 +765,7 @@
             subtotal: data.totals.subtotal,
             shipping: data.totals.shipping,
             total: data.totals.total,
-            customer: { name: (_e = f.name) != null ? _e : "", phone: (_f = f.phone) != null ? _f : "" },
+            customer: { name: (_m = f.name) != null ? _m : "", phone: (_n = f.phone) != null ? _n : "" },
             address: `${f.street}, ${f.number}${f.complement ? ` - ${f.complement}` : ""} - ${f.district} - CEP ${formatCep(this.cep)}`
           });
         }

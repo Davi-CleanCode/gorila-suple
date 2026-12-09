@@ -77,6 +77,7 @@ export function toSyncPayload(pay) {
     paid_at: str(pay.date_approved) || null,
     release_at: pay.money_release_date ? spDate(str(pay.money_release_date)) : null,
     created_at: str(pay.date_created) || null,
+    customer_id: str(meta.cliente_id),
   };
 }
 

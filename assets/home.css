@@ -227,3 +227,11 @@
 /* Fotos de produto (PNG/WebP com fundo transparente do catálogo da distribuidora) */
 .pc-img img.pc-photo{width:74%;height:74%;object-fit:contain;filter:drop-shadow(0 22px 24px rgba(0,0,0,.5))}
 .pc:hover .pc-img img.pc-photo{transform:scale(1.06) rotate(-2deg)}
+
+/* Carrossel de produtos ocupando a largura toda */
+.cyl-scroll-on{overflow-x:clip}
+.cyl-scroll-on .cyl-sticky>.wrap{width:100%;box-sizing:border-box}
+.cyl-scroll-on .cyl-stage{margin-left:calc(50% - 50vw);margin-right:calc(50% - 50vw)}
+.cyl-scroll-on .cyl-stage:after{width:min(1100px,90%)}
+.stage-img{max-width:78%;max-height:86%;width:auto;height:auto;object-fit:contain;filter:drop-shadow(0 40px 50px rgba(0,0,0,.55))}
+.stage-empty{font:italic 800 clamp(40px,5vw,72px)/1 var(--display);text-transform:uppercase;opacity:.18}

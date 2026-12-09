@@ -141,7 +141,30 @@ export async function syncMercadoPago(): Promise<{ lidos: number; pedidos: numbe
 }
 
 /** Reduz a foto (máx. 800 px, WebP) e envia para o armazenamento do Supabase. Devolve o endereço público. */
-export async function uploadProductPhoto(file: File, productId: string): Promise<string> {
+/** Deixa transparente o fundo branco que encosta nas bordas da foto (comum em foto de loja). */
+function removeWhiteBackground(ctx: CanvasRenderingContext2D, w: number, h: number): void {
+  const data = ctx.getImageData(0, 0, w, h);
+  const p = data.data;
+  const seen = new Uint8Array(w * h);
+  const stack: number[] = [];
+  const isWhite = (i: number): boolean => p[i * 4]! > 232 && p[i * 4 + 1]! > 232 && p[i * 4 + 2]! > 232;
+  for (let x = 0; x < w; x++) stack.push(x, (h - 1) * w + x);
+  for (let y = 0; y < h; y++) stack.push(y * w, y * w + w - 1);
+  while (stack.length) {
+    const k = stack.pop()!;
+    if (seen[k] || !isWhite(k)) continue;
+    seen[k] = 1;
+    p[k * 4 + 3] = 0;
+    const x = k % w;
+    if (x > 0) stack.push(k - 1);
+    if (x < w - 1) stack.push(k + 1);
+    if (k >= w) stack.push(k - w);
+    if (k < w * (h - 1)) stack.push(k + w);
+  }
+  ctx.putImageData(data, 0, 0);
+}
+
+export async function uploadProductPhoto(file: File, productId: string, clearWhite = true): Promise<string> {
   if (!/^image\/(png|jpeg|webp)$/.test(file.type)) throw new ApiError('Use uma foto JPG, PNG ou WebP.', 400);
   if (file.size > 15 * 1024 * 1024) throw new ApiError('Foto muito grande (máximo 15 MB).', 400);
   const bitmap = await createImageBitmap(file);
@@ -149,7 +172,9 @@ export async function uploadProductPhoto(file: File, productId: string): Promise
   const canvas = document.createElement('canvas');
   canvas.width = Math.round(bitmap.width * scale);
   canvas.height = Math.round(bitmap.height * scale);
-  canvas.getContext('2d')!.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
+  ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  if (clearWhite) removeWhiteBackground(ctx, canvas.width, canvas.height);
   const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/webp', 0.86));
   if (!blob) throw new ApiError('Não foi possível preparar a foto.', 400);
   const name = `${productId}-${Date.now().toString(36)}.webp`;

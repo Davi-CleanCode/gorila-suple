@@ -321,8 +321,8 @@
   var CART_PAGE = "carrinho.html";
   function renderCount() {
     const count = cartCount();
-    document.querySelectorAll(COUNT_SELECTOR).forEach((el2) => {
-      el2.textContent = String(count);
+    document.querySelectorAll(COUNT_SELECTOR).forEach((el3) => {
+      el3.textContent = String(count);
     });
     document.querySelectorAll(CART_LINK_SELECTOR).forEach((link) => {
       link.setAttribute("aria-label", `Carrinho, ${count} ${count === 1 ? "item" : "itens"}`);
@@ -425,7 +425,10 @@
   var AUTOPLAY_MS = 4500;
   var DRAG_STEP_PX = 70;
   function cardWidth(root) {
-    return root.clientWidth < 560 ? 210 : 280;
+    const w = root.clientWidth;
+    if (w < 560) return Math.min(250, Math.round(w * 0.64));
+    if (w >= 1100 && window.innerHeight >= 840) return 330;
+    return 290;
   }
   function visibleItems(ring) {
     return Array.from(ring.querySelectorAll(ITEM)).filter((item) => !item.hidden);
@@ -446,9 +449,9 @@
       } else {
         item.style.opacity = String(Math.max(0, 1 - Math.abs(delta) / 110));
       }
-      item.querySelectorAll("a,button").forEach((el2) => {
-        if (isFront) el2.removeAttribute("tabindex");
-        else el2.setAttribute("tabindex", "-1");
+      item.querySelectorAll("a,button").forEach((el3) => {
+        if (isFront) el3.removeAttribute("tabindex");
+        else el3.setAttribute("tabindex", "-1");
       });
       item.setAttribute("aria-hidden", String(!isFront));
     });
@@ -670,9 +673,9 @@
   var MENU_BUTTON_SELECTOR = "[data-menu]";
   var OPEN_NAV_LINK_SELECTOR = "header.open .nav a";
   var OPEN_CLASS = "open";
-  function setButtonState(button, open) {
-    button.setAttribute("aria-expanded", String(open));
-    button.setAttribute("aria-label", open ? "Fechar menu" : "Abrir menu");
+  function setButtonState(button, open2) {
+    button.setAttribute("aria-expanded", String(open2));
+    button.setAttribute("aria-label", open2 ? "Fechar menu" : "Abrir menu");
   }
   function toggleMenu(button) {
     const header = button.closest("header");
@@ -903,37 +906,45 @@
   }
   function update() {
     if (syncCards()) refreshCatalogFilter();
-    document.querySelectorAll("[data-price]").forEach((el2) => {
-      var _a, _b;
-      const item = CATALOG2[(_a = el2.dataset.price) != null ? _a : ""];
-      if (item) el2.textContent = `${(_b = el2.dataset.pricePrefix) != null ? _b : ""}${brl(item.price)}`;
+    document.querySelectorAll("img[data-product-image]").forEach((img) => {
+      var _a, _b, _c, _d;
+      const src = (_b = CATALOG2[(_a = img.dataset.productImage) != null ? _a : ""]) == null ? void 0 : _b.image;
+      if (!src) return;
+      if (img.getAttribute("src") !== src) img.src = src;
+      img.hidden = false;
+      (_d = document.querySelector(`[data-product-image-empty="${CSS.escape((_c = img.dataset.productImage) != null ? _c : "")}"]`)) == null ? void 0 : _d.setAttribute("hidden", "");
     });
-    document.querySelectorAll("[data-price-old]").forEach((el2) => {
+    document.querySelectorAll("[data-price]").forEach((el3) => {
       var _a, _b;
-      const full = fullPrice((_a = el2.dataset.priceOld) != null ? _a : "");
-      if (full) el2.textContent = `${(_b = el2.dataset.pricePrefix) != null ? _b : "De "}${brl(full)}`;
+      const item = CATALOG2[(_a = el3.dataset.price) != null ? _a : ""];
+      if (item) el3.textContent = `${(_b = el3.dataset.pricePrefix) != null ? _b : ""}${brl(item.price)}`;
+    });
+    document.querySelectorAll("[data-price-old]").forEach((el3) => {
+      var _a, _b;
+      const full = fullPrice((_a = el3.dataset.priceOld) != null ? _a : "");
+      if (full) el3.textContent = `${(_b = el3.dataset.pricePrefix) != null ? _b : "De "}${brl(full)}`;
     });
     document.querySelectorAll("[data-product]:not([data-cat])").forEach((node) => {
       var _a, _b;
       node.hidden = ((_b = AVAILABILITY[(_a = node.dataset.product) != null ? _a : ""]) == null ? void 0 : _b.visible) === false;
     });
-    document.querySelectorAll("[data-add-to-cart], [data-buy]").forEach((el2) => {
+    document.querySelectorAll("[data-add-to-cart], [data-buy]").forEach((el3) => {
       var _a, _b, _c, _d, _e;
-      const id = (_b = (_a = el2.dataset.addToCart) != null ? _a : el2.dataset.buy) != null ? _b : "";
+      const id = (_b = (_a = el3.dataset.addToCart) != null ? _a : el3.dataset.buy) != null ? _b : "";
       const soldOut = ((_c = AVAILABILITY[id]) == null ? void 0 : _c.available) === false;
-      if (soldOut && !el2.dataset.soldOut) {
-        el2.dataset.soldOut = "1";
-        el2.dataset.label = (_d = el2.textContent) != null ? _d : "";
-        el2.textContent = "Esgotado";
-        el2.setAttribute("aria-disabled", "true");
-        if (el2 instanceof HTMLButtonElement) el2.disabled = true;
-        el2.classList.add("is-sold-out");
-      } else if (!soldOut && el2.dataset.soldOut) {
-        el2.textContent = (_e = el2.dataset.label) != null ? _e : el2.textContent;
-        delete el2.dataset.soldOut;
-        el2.removeAttribute("aria-disabled");
-        if (el2 instanceof HTMLButtonElement) el2.disabled = false;
-        el2.classList.remove("is-sold-out");
+      if (soldOut && !el3.dataset.soldOut) {
+        el3.dataset.soldOut = "1";
+        el3.dataset.label = (_d = el3.textContent) != null ? _d : "";
+        el3.textContent = "Esgotado";
+        el3.setAttribute("aria-disabled", "true");
+        if (el3 instanceof HTMLButtonElement) el3.disabled = true;
+        el3.classList.add("is-sold-out");
+      } else if (!soldOut && el3.dataset.soldOut) {
+        el3.textContent = (_e = el3.dataset.label) != null ? _e : el3.textContent;
+        delete el3.dataset.soldOut;
+        el3.removeAttribute("aria-disabled");
+        if (el3 instanceof HTMLButtonElement) el3.disabled = false;
+        el3.classList.remove("is-sold-out");
       }
     });
   }
@@ -991,19 +1002,19 @@
   function initCounters() {
     const nodes = Array.from(document.querySelectorAll("[data-count-to]"));
     if (!nodes.length || reduce.matches || !("IntersectionObserver" in window)) return;
-    const run = (el2) => {
+    const run = (el3) => {
       var _a, _b, _c, _d, _e;
-      const from = Number((_a = el2.dataset.countFrom) != null ? _a : 0);
-      const to = Number((_b = el2.dataset.countTo) != null ? _b : 0);
-      const decimals = Number((_c = el2.dataset.countDecimals) != null ? _c : 0);
-      const prefix = (_d = el2.dataset.countPrefix) != null ? _d : "";
-      const suffix = (_e = el2.dataset.countSuffix) != null ? _e : "";
+      const from = Number((_a = el3.dataset.countFrom) != null ? _a : 0);
+      const to = Number((_b = el3.dataset.countTo) != null ? _b : 0);
+      const decimals = Number((_c = el3.dataset.countDecimals) != null ? _c : 0);
+      const prefix = (_d = el3.dataset.countPrefix) != null ? _d : "";
+      const suffix = (_e = el3.dataset.countSuffix) != null ? _e : "";
       const start = performance.now();
       const duration = 1400;
       const step = (now) => {
         const t = Math.min(1, (now - start) / duration);
         const eased = 1 - Math.pow(1 - t, 3);
-        el2.textContent = `${prefix}${format(from + (to - from) * eased, decimals)}${suffix}`;
+        el3.textContent = `${prefix}${format(from + (to - from) * eased, decimals)}${suffix}`;
         if (t < 1) requestAnimationFrame(step);
       };
       requestAnimationFrame(step);
@@ -1018,7 +1029,7 @@
       },
       { threshold: 0.6 }
     );
-    nodes.forEach((el2) => io.observe(el2));
+    nodes.forEach((el3) => io.observe(el3));
   }
   function initGlow() {
     document.querySelectorAll("[data-glow]").forEach((card) => {
@@ -1034,6 +1045,127 @@
     initScrub();
     initCounters();
     initGlow();
+  }
+
+  // src/site/drawer.ts
+  var COMMUNITY_URL = "https://chat.whatsapp.com/G61d4XzN63wAC1IecRwwFD";
+  var onHome = () => Boolean(document.querySelector("[data-catalog]"));
+  var homeLink = (hash) => onHome() ? hash : `index.html${hash}`;
+  var CATEGORIES2 = [
+    { label: "Pré-treino", hash: "#produtos-pre-treino", image: "assets/produtos/bope-black-skull-300g.webp" },
+    { label: "Proteínas", hash: "#produtos-proteina", image: "assets/produtos/whey-synthesize-907g.webp" },
+    { label: "Creatina", hash: "#produtos-creatina", image: "assets/produtos/creatina-hardcore-300g.webp" },
+    { label: "Barras de proteína", hash: "#produtos-barras", image: "assets/produtos/protein-crisp-bar.webp" }
+  ];
+  function el2(tag, attrs = {}, ...children) {
+    const node = document.createElement(tag);
+    Object.entries(attrs).forEach(([k, v]) => node.setAttribute(k, v));
+    node.append(...children);
+    return node;
+  }
+  var drawer = null;
+  var lastTrigger = null;
+  function build() {
+    const close = el2("button", { type: "button", class: "dw-close", "aria-label": "Fechar menu" }, "×");
+    const dialog = el2(
+      "dialog",
+      { class: "dw", "aria-labelledby": "dw-title" },
+      el2(
+        "div",
+        { class: "dw-in" },
+        el2("div", { class: "dw-head" }, el2("h2", { id: "dw-title" }, "Compre por categoria"), close),
+        el2(
+          "ul",
+          { class: "dw-cats" },
+          ...CATEGORIES2.map(
+            (c) => el2("li", {}, el2("a", { href: homeLink(c.hash), class: "dw-cat" }, el2("span", { class: "dw-ring" }, el2("img", { src: c.image, alt: "", width: "56", height: "56" })), el2("span", {}, c.label)))
+          )
+        ),
+        el2(
+          "ul",
+          { class: "dw-links" },
+          el2("li", {}, el2("a", { href: homeLink("#produtos") }, "Todos os produtos")),
+          el2("li", {}, el2("a", { href: "kits.html", class: "dw-hot" }, "Kits e promoções")),
+          el2("li", {}, el2("a", { href: "treinos.html" }, "Treinos")),
+          el2("li", {}, el2("a", { href: "conta.html" }, "Minha conta")),
+          el2("li", {}, el2("a", { href: "carrinho.html" }, "Carrinho"))
+        ),
+        el2("a", { class: "dw-community", href: COMMUNITY_URL, target: "_blank", rel: "noopener" }, el2("strong", {}, "Final Form Community"), el2("span", {}, "Cupons e promoções no WhatsApp"))
+      )
+    );
+    close.addEventListener("click", () => dialog.close());
+    dialog.addEventListener("click", (event) => {
+      if (event.target === dialog) dialog.close();
+      if (event.target instanceof Element && event.target.closest("a")) dialog.close();
+    });
+    dialog.addEventListener("close", () => {
+      document.documentElement.classList.remove("dw-open");
+      lastTrigger == null ? void 0 : lastTrigger.focus();
+    });
+    document.body.append(dialog);
+    return dialog;
+  }
+  function open(trigger) {
+    drawer != null ? drawer : drawer = build();
+    lastTrigger = trigger;
+    document.documentElement.classList.add("dw-open");
+    drawer.showModal();
+  }
+  function initDrawer() {
+    document.addEventListener("click", (event) => {
+      const trigger = event.target instanceof Element ? event.target.closest("[data-drawer], [data-menu]") : null;
+      if (!trigger || typeof HTMLDialogElement !== "function") return;
+      event.preventDefault();
+      event.stopPropagation();
+      open(trigger);
+    }, true);
+  }
+
+  // src/shared/account.ts
+  var KEY = "ff-account-v1";
+  var ACCOUNT_EVENT = "ff:account";
+  function decodeJwt(token) {
+    var _a;
+    try {
+      const part = (_a = token.split(".")[1]) != null ? _a : "";
+      const json = atob(part.replace(/-/g, "+").replace(/_/g, "/"));
+      return JSON.parse(decodeURIComponent(Array.from(json, (c) => `%${c.charCodeAt(0).toString(16).padStart(2, "0")}`).join("")));
+    } catch {
+      return {};
+    }
+  }
+  function fromTokens(access, refresh, expiresIn) {
+    var _a, _b, _c, _d, _e, _f;
+    const claims = decodeJwt(access);
+    const meta = (_a = claims.user_metadata) != null ? _a : {};
+    return {
+      access_token: access,
+      refresh_token: refresh,
+      expires_at: Math.floor(Date.now() / 1e3) + expiresIn,
+      email: String((_b = claims.email) != null ? _b : ""),
+      name: String((_d = (_c = meta.full_name) != null ? _c : meta.name) != null ? _d : ""),
+      avatar: /^https:\/\/lh\d\.googleusercontent\.com\//.test(String((_e = meta.avatar_url) != null ? _e : "")) ? String(meta.avatar_url) : "",
+      id: String((_f = claims.sub) != null ? _f : "")
+    };
+  }
+  function save(s) {
+    try {
+      if (s) localStorage.setItem(KEY, JSON.stringify(s));
+      else localStorage.removeItem(KEY);
+    } catch {
+    }
+    window.dispatchEvent(new CustomEvent(ACCOUNT_EVENT));
+  }
+  function captureLoginRedirect() {
+    var _a;
+    if (!location.hash.includes("access_token=")) return false;
+    const params = new URLSearchParams(location.hash.slice(1));
+    const access = params.get("access_token");
+    const refresh = params.get("refresh_token");
+    history.replaceState(null, "", location.pathname + location.search);
+    if (!access || !refresh) return false;
+    save(fromTokens(access, refresh, Number((_a = params.get("expires_in")) != null ? _a : 3600)));
+    return true;
   }
 
   // src/site/reveal.ts
@@ -1112,8 +1244,10 @@
   initCartButtons();
   initCylinders();
   initFlipCards();
+  captureLoginRedirect();
   initConsent();
   initPixel();
   initLivePrices();
   initScrollFx();
+  initDrawer();
 })();

@@ -5,6 +5,7 @@
  */
 import { CATALOG, FREE_SHIPPING_FROM, isAvailable, MAX_QUANTITY, normalizeCep, shippingFor, subtotalOf } from '../../api/_catalog.mjs';
 import { CATALOG_EVENT, loadLiveCatalog } from '../shared/live';
+import { accountToken, currentAccount, loadProfile, loginWithGoogle, saveProfile } from '../shared/account';
 import { CART_EVENT, addToCart, readCart, setQuantity, type CartLine } from '../shared/cart';
 import { cents, formatBRL } from '../shared/money';
 import { saveLastOrder } from '../shared/order';
@@ -95,6 +96,12 @@ const ERROR_MESSAGES: Record<string, string> = {
   payment_provider_error: 'O Mercado Pago recusou a criação do pagamento. Tente de novo ou fale com o atendimento.',
 };
 
+function googleButton(): HTMLButtonElement {
+  const button = h('button', { type: 'button', class: 'co-google' }, 'Entrar com Google');
+  button.addEventListener('click', () => loginWithGoogle('/carrinho'));
+  return button;
+}
+
 class CheckoutPage {
   private lines: CartLine[] = readCart();
   private cep = savedCep();
@@ -116,6 +123,33 @@ class CheckoutPage {
     });
     this.render();
     if (normalizeCep(this.cep)) void this.fetchQuote(this.cep);
+    void this.prefillFromAccount();
+  }
+
+  /** Cliente logado: preenche os campos vazios com os dados salvos na conta. */
+  private async prefillFromAccount(): Promise<void> {
+    const account = currentAccount();
+    if (!account) return;
+    try {
+      const profile = await loadProfile();
+      const fill = (key: string, value: string | undefined): void => {
+        if (value && !this.form[key]) this.form[key] = value;
+      };
+      fill('email', account.email);
+      fill('name', profile?.name || account.name);
+      fill('phone', profile?.phone ? formatPhone(profile.phone) : '');
+      fill('street', profile?.street);
+      fill('number', profile?.number);
+      fill('complement', profile?.complement);
+      fill('district', profile?.district);
+      if (profile?.cep && !normalizeCep(this.cep)) {
+        this.cep = formatCep(profile.cep);
+        void this.fetchQuote(this.cep);
+      }
+      this.render();
+    } catch {
+      /* segue sem preencher */
+    }
   }
 
   private subtotal(): number {
@@ -309,6 +343,9 @@ class CheckoutPage {
       'form',
       { class: 'co-form', novalidate: true, 'aria-describedby': 'co-pay-note' },
       h('h2', { class: 'co-h2' }, 'Dados para entrega'),
+      currentAccount()
+        ? h('p', { class: 'co-meta co-account' }, `Conectado como ${currentAccount()?.email}. Seus dados ficam salvos para a próxima compra.`)
+        : h('p', { class: 'co-meta co-account' }, googleButton(), ' para preencher e salvar seus dados. Ou compre sem conta.'),
       this.field('name', 'Nome e sobrenome', { autocomplete: 'name', maxlength: '80' }),
       this.field('email', 'E-mail', { type: 'email', autocomplete: 'email', maxlength: '120' }),
       this.field('phone', 'WhatsApp com DDD', { type: 'tel', autocomplete: 'tel-national', inputmode: 'tel', maxlength: '16' }, formatPhone),
@@ -389,6 +426,7 @@ class CheckoutPage {
           items: this.lines,
           customer: { ...this.form, cep: this.cep, consent: undefined },
           tracking: { consent: adsConsent(), ...pixelCookies() },
+          account_token: (await accountToken()) ?? undefined,
         }),
       });
       const data = (await response.json().catch(() => ({}))) as {
@@ -407,6 +445,13 @@ class CheckoutPage {
       if (!/(^|\.)mercadopago\.com\.br$/.test(host)) {
         this.message = 'Endereço de pagamento inválido. Fale com o atendimento.';
         return;
+      }
+      if (currentAccount()) {
+        const f = this.form;
+        await saveProfile({
+          name: f.name ?? '', phone: (f.phone ?? '').replace(/\D/g, ''), cep: normalizeCep(this.cep) ?? '',
+          street: f.street ?? '', number: f.number ?? '', complement: f.complement ?? '', district: f.district ?? '',
+        }).catch(() => {});
       }
       if (data.order && data.totals) {
         const f = this.form;

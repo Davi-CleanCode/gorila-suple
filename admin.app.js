@@ -131,7 +131,28 @@
     if (!r.ok) throw new ApiError(String((_a = data.error) != null ? _a : "Falha ao sincronizar"), r.status);
     return data;
   }
-  async function uploadProductPhoto(file, productId) {
+  function removeWhiteBackground(ctx, w, h2) {
+    const data = ctx.getImageData(0, 0, w, h2);
+    const p = data.data;
+    const seen = new Uint8Array(w * h2);
+    const stack = [];
+    const isWhite = (i) => p[i * 4] > 232 && p[i * 4 + 1] > 232 && p[i * 4 + 2] > 232;
+    for (let x = 0; x < w; x++) stack.push(x, (h2 - 1) * w + x);
+    for (let y = 0; y < h2; y++) stack.push(y * w, y * w + w - 1);
+    while (stack.length) {
+      const k = stack.pop();
+      if (seen[k] || !isWhite(k)) continue;
+      seen[k] = 1;
+      p[k * 4 + 3] = 0;
+      const x = k % w;
+      if (x > 0) stack.push(k - 1);
+      if (x < w - 1) stack.push(k + 1);
+      if (k >= w) stack.push(k - w);
+      if (k < w * (h2 - 1)) stack.push(k + w);
+    }
+    ctx.putImageData(data, 0, 0);
+  }
+  async function uploadProductPhoto(file, productId, clearWhite = true) {
     if (!/^image\/(png|jpeg|webp)$/.test(file.type)) throw new ApiError("Use uma foto JPG, PNG ou WebP.", 400);
     if (file.size > 15 * 1024 * 1024) throw new ApiError("Foto muito grande (máximo 15 MB).", 400);
     const bitmap = await createImageBitmap(file);
@@ -139,7 +160,9 @@
     const canvas = document.createElement("canvas");
     canvas.width = Math.round(bitmap.width * scale);
     canvas.height = Math.round(bitmap.height * scale);
-    canvas.getContext("2d").drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
+    ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    if (clearWhite) removeWhiteBackground(ctx, canvas.width, canvas.height);
     const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/webp", 0.86));
     if (!blob) throw new ApiError("Não foi possível preparar a foto.", 400);
     const name = `${productId}-${Date.now().toString(36)}.webp`;
@@ -917,6 +940,7 @@
       const file = (_a2 = photo.files) == null ? void 0 : _a2[0];
       if (file) preview.src = URL.createObjectURL(file);
     });
+    const clearWhite = h("input", { type: "checkbox", name: "clearwhite", checked: true, class: "ad-check" });
     const desc = h("input", { name: "description", value: (_c = p == null ? void 0 : p.description) != null ? _c : "", maxlength: "140", placeholder: "Ex.: 25 g de proteína por dose." });
     openDialog(
       p ? p.name : "Novo produto",
@@ -926,6 +950,7 @@
         isKit ? h("span") : field("Frase do card", desc, "Uma linha curta, como nos outros cards."),
         h("div", { class: "ad-grid2" }, field("Preço de venda (R$)", h("input", { name: "price", inputmode: "decimal", value: p ? moneyInput(p.price) : "", required: true })), field("No site", status)),
         isKit ? h("p", { class: "ad-muted ad-small" }, "O kit esgota sozinho quando um dos produtos dele esgota.") : h("div", { class: "ad-photo-row" }, preview, field("Foto do produto", photo, "JPG, PNG ou WebP. Fundo transparente fica melhor.")),
+        isKit ? h("span") : h("label", { class: "ad-checkline" }, clearWhite, h("span", {}, "Tirar o fundo branco da foto (para fotos de loja)")),
         isKit ? h("span") : h("label", { class: "ad-checkline" }, auto, h("span", {}, 'Mostrar "Esgotado" sozinho quando o estoque chegar a zero')),
         isKit ? h("span") : h("div", { class: "ad-grid2" }, field("Estoque mínimo", h("input", { type: "number", name: "min", min: "0", value: String((_g = p == null ? void 0 : p.min_stock) != null ? _g : 2) })), p ? field("Custo médio (R$)", h("input", { name: "cost", inputmode: "decimal", value: moneyInput(p.cost) }), "Calculado nas entradas.") : h("span")),
         h("p", { class: "ad-muted ad-small" }, p ? "As mudanças aparecem no site em até 1 minuto. Pedidos já pagos não mudam." : 'O produto entra na Home, em "Todos os produtos", em até 1 minuto. O estoque começa em zero: registre a entrada depois.')
@@ -946,7 +971,7 @@
             if (!Number.isNaN(cost)) patch.cost = cost;
           }
           const file = (_b2 = photo.files) == null ? void 0 : _b2[0];
-          if (file) patch.image_url = await uploadProductPhoto(file, id);
+          if (file) patch.image_url = await uploadProductPhoto(file, id, clearWhite.checked);
           else if (!p) throw new Error("Escolha uma foto para o card do produto.");
         }
         if (p) await db.update("products", `id=eq.${encodeURIComponent(p.id)}`, patch);

@@ -682,6 +682,7 @@ function productDialog(p?: Product): void {
     const file = photo.files?.[0];
     if (file) preview.src = URL.createObjectURL(file);
   });
+  const clearWhite = h('input', { type: 'checkbox', name: 'clearwhite', checked: true, class: 'ad-check' });
   const desc = h('input', { name: 'description', value: p?.description ?? '', maxlength: '140', placeholder: 'Ex.: 25 g de proteína por dose.' });
   openDialog(
     p ? p.name : 'Novo produto',
@@ -691,6 +692,7 @@ function productDialog(p?: Product): void {
       isKit ? h('span') : field('Frase do card', desc, 'Uma linha curta, como nos outros cards.'),
       h('div', { class: 'ad-grid2' }, field('Preço de venda (R$)', h('input', { name: 'price', inputmode: 'decimal', value: p ? moneyInput(p.price) : '', required: true })), field('No site', status)),
       isKit ? h('p', { class: 'ad-muted ad-small' }, 'O kit esgota sozinho quando um dos produtos dele esgota.') : h('div', { class: 'ad-photo-row' }, preview, field('Foto do produto', photo, 'JPG, PNG ou WebP. Fundo transparente fica melhor.')),
+      isKit ? h('span') : h('label', { class: 'ad-checkline' }, clearWhite, h('span', {}, 'Tirar o fundo branco da foto (para fotos de loja)')),
       isKit ? h('span') : h('label', { class: 'ad-checkline' }, auto, h('span', {}, 'Mostrar "Esgotado" sozinho quando o estoque chegar a zero')),
       isKit ? h('span') : h('div', { class: 'ad-grid2' }, field('Estoque mínimo', h('input', { type: 'number', name: 'min', min: '0', value: String(p?.min_stock ?? 2) })), p ? field('Custo médio (R$)', h('input', { name: 'cost', inputmode: 'decimal', value: moneyInput(p.cost) }), 'Calculado nas entradas.') : h('span')),
       h('p', { class: 'ad-muted ad-small' }, p ? 'As mudanças aparecem no site em até 1 minuto. Pedidos já pagos não mudam.' : 'O produto entra na Home, em "Todos os produtos", em até 1 minuto. O estoque começa em zero: registre a entrada depois.'),
@@ -710,7 +712,7 @@ function productDialog(p?: Product): void {
           if (!Number.isNaN(cost)) patch.cost = cost;
         }
         const file = photo.files?.[0];
-        if (file) patch.image_url = await uploadProductPhoto(file, id);
+        if (file) patch.image_url = await uploadProductPhoto(file, id, clearWhite.checked);
         else if (!p) throw new Error('Escolha uma foto para o card do produto.');
       }
       if (p) await db.update('products', `id=eq.${encodeURIComponent(p.id)}`, patch);
