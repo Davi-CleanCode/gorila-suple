@@ -27,6 +27,16 @@
       image: "assets/kits/kit-iniciante.webp",
       includes: ["Whey 100% Concentrado 907g", "Creatina Hardcore 300g"],
       parts: ["whey", "cre"]
+    },
+    "kit-40": {
+      id: "kit-40",
+      kind: "kit",
+      brand: "Kit com 10% OFF",
+      name: "Kit 40+",
+      price: 32382,
+      image: "assets/kits/kit-40.webp",
+      includes: ["Creatina Hardcore 300g", "Whey 100% Concentrado 907g", "Ômega 3 120 cápsulas"],
+      parts: ["cre", "whey", "omega-3"]
     }
   };
   var AVAILABILITY = {};
