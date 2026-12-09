@@ -73,3 +73,14 @@ html.hdr-float .hd-top{padding-top:10px;padding-bottom:10px}
   .fx-s,.fx-hero-glow,.fx-dot{animation:none}
   header,.hd-navwrap{transition:none}
 }
+
+/* Final Form Community */
+.ff-topbar a:hover{text-decoration:none}
+.ff-community{background:#0C0305;color:#EFE6D8;padding:clamp(48px,6vw,80px) 0}
+.ff-community-in{display:flex;align-items:center;justify-content:space-between;gap:24px 48px;flex-wrap:wrap}
+.ff-community .t-display{color:#fff;margin:0 0 10px}
+.ff-community p{margin:0;max-width:52ch;color:#CDBFB0;font-size:17px;line-height:1.6}
+.ff-wa-btn{display:inline-flex;align-items:center;gap:10px;min-height:56px;padding:0 28px;border-radius:999px;background:#25D366;color:#0C2A14;font-weight:800;font-size:17px;text-decoration:none;white-space:nowrap;transition:transform .2s,background-color .2s}
+.ff-wa-btn:hover{background:#3BE07A;transform:translateY(-2px)}
+.ff-wa-btn:focus-visible{outline:3px solid #fff;outline-offset:3px}
+@media (prefers-reduced-motion:reduce){.ff-wa-btn{transition:none}.ff-wa-btn:hover{transform:none}}

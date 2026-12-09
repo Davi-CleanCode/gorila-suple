@@ -11,6 +11,7 @@ import { track } from '../shared/track';
 
 const ROOT_ID = 'pedido-root';
 const STORE_WHATSAPP = '5511914828157';
+const COMMUNITY_URL = 'https://chat.whatsapp.com/G61d4XzN63wAC1IecRwwFD';
 
 type Status = 'aprovado' | 'pendente' | 'recusado';
 
@@ -141,6 +142,13 @@ function render(root: HTMLElement): void {
     h('p', { class: 'co-lede' }, copy.body),
     actions,
     status !== 'recusado' ? steps(status) : null,
+    h(
+      'div',
+      { class: 'po-community' },
+      h('strong', {}, 'Final Form Community'),
+      h('span', {}, 'Cupons e promoções em primeira mão no WhatsApp. Só a loja posta.'),
+      h('a', { class: 'co-link', href: COMMUNITY_URL, target: '_blank', rel: 'noopener' }, 'Entrar no grupo'),
+    ),
   );
 
   root.replaceChildren(h('section', { class: order ? 'co-wrap po-grid' : 'co-wrap co-status' }, main, order ? summary(order) : null));

@@ -134,6 +134,7 @@
   // src/pages/pedido.app.ts
   var ROOT_ID = "pedido-root";
   var STORE_WHATSAPP = "5511914828157";
+  var COMMUNITY_URL = "https://chat.whatsapp.com/G61d4XzN63wAC1IecRwwFD";
   var COPY = {
     aprovado: {
       title: "Pedido confirmado.",
@@ -245,7 +246,14 @@
       h("h1", { class: "co-h1" }, copy.title),
       h("p", { class: "co-lede" }, copy.body),
       actions,
-      status !== "recusado" ? steps(status) : null
+      status !== "recusado" ? steps(status) : null,
+      h(
+        "div",
+        { class: "po-community" },
+        h("strong", {}, "Final Form Community"),
+        h("span", {}, "Cupons e promoções em primeira mão no WhatsApp. Só a loja posta."),
+        h("a", { class: "co-link", href: COMMUNITY_URL, target: "_blank", rel: "noopener" }, "Entrar no grupo")
+      )
     );
     root2.replaceChildren(h("section", { class: order ? "co-wrap po-grid" : "co-wrap co-status" }, main, order ? summary(order) : null));
   }

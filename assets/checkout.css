@@ -91,3 +91,7 @@
 .po-id{font-family:var(--display);font-style:italic;font-weight:800;font-size:26px;letter-spacing:.02em;margin-top:-6px}
 .po-items{list-style:none;margin:6px 0 0;padding:12px 0 0;border-top:1px solid rgba(241,234,220,.16);display:flex;flex-direction:column;gap:8px;font-size:15px}
 .po-address{margin-top:6px;padding-top:12px;border-top:1px solid rgba(241,234,220,.16)}
+.po-community{margin-top:32px;max-width:520px;padding:18px 20px;border-radius:14px;background:#0C0305;color:#EFE6D8;display:grid;gap:4px}
+.po-community strong{font-family:var(--display);font-style:italic;font-weight:800;font-size:22px;text-transform:uppercase;color:#fff}
+.po-community span{font-size:15px;color:#CDBFB0}
+.po-community .co-link{color:#25D366;font-weight:700;margin-top:6px}
