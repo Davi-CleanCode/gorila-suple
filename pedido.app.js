@@ -5,7 +5,7 @@
   var CATALOG = {
     cre: { id: "cre", kind: "product", brand: "Integralmédica", name: "Creatina Hardcore 300g", price: 6e3, image: "assets/produtos/creatina-hardcore-300g.webp" },
     whey: { id: "whey", kind: "product", brand: "Synthesize", name: "Whey 100% Concentrado 907g", price: 12990, image: "assets/produtos/whey-synthesize-907g.webp" },
-    pre: { id: "pre", kind: "product", brand: "Darkness", name: "Pré-treino Évora XT 300g", price: 9990 },
+    pre: { id: "pre", kind: "product", brand: "Darkness", name: "Pré-treino Évora XT 300g", price: 9990, image: "assets/produtos/evora-xt-300g.webp" },
     bope: { id: "bope", kind: "product", brand: "Black Skull", name: "Pré-treino B.O.P.E 300g", price: 5e3, image: "assets/produtos/bope-black-skull-300g.webp" },
     crisp: { id: "crisp", kind: "product", brand: "Integralmédica", name: "Protein Crisp Bar 45g", price: 990, image: "assets/produtos/protein-crisp-bar.webp" },
     "kit-alta": {
@@ -14,7 +14,7 @@
       brand: "Kit com 10% OFF",
       name: "Kit Alta Performance",
       price: 26082,
-      image: "assets/whey-bag.jpg",
+      image: "assets/kits/kit-alta.webp",
       includes: ["Pré-treino Évora XT 300g", "Creatina Hardcore 300g", "Whey 100% Concentrado 907g"],
       parts: ["pre", "cre", "whey"]
     },
@@ -24,7 +24,7 @@
       brand: "Kit com 10% OFF",
       name: "Kit Iniciante",
       price: 17091,
-      image: "assets/hero-creatina.jpg",
+      image: "assets/kits/kit-iniciante.webp",
       includes: ["Whey 100% Concentrado 907g", "Creatina Hardcore 300g"],
       parts: ["whey", "cre"]
     }
